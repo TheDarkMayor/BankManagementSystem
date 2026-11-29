@@ -223,6 +223,6 @@ public class BankingService {
                 status,
                 request.channel() != null ? request.channel() : "SYSTEM"
         );
-        transactionRepository.save(txn);
+        transactionRepository.saveAndFlush(txn);
     }
 }

@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS account (
     CONSTRAINT chk_account_status       CHECK (status IN ('ACTIVE', 'INACTIVE', 'CLOSED'))
 ) ^^^
 
-COMMENT ON TABLE  account IS 'Customer financial accounts with balance invariant enforcement' ^^^
+COMMENT ON TABLE  account IS 'Enforcing balance invariants across customer financial accounts' ^^^
 COMMENT ON COLUMN account.balance IS 'Current available balance — CHECK constraint prevents negative values' ^^^
 COMMENT ON COLUMN account.version IS 'Optimistic locking counter — incremented on every balance mutation' ^^^
 

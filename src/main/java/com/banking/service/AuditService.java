@@ -53,17 +53,19 @@ public class AuditService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordFailure(TransactionRequest request,
                               BankingException ex, long durationMs) {
-        // Persist the transaction record with FAILED status
-        BankTransaction txn = new BankTransaction(
-                request.transactionId(),
-                request.type(),
-                request.sourceAccountId(),
-                request.destinationAccountId(),
-                request.amount(),
-                TransactionStatus.FAILED,
-                request.channel() != null ? request.channel() : "SYSTEM"
-        );
-        transactionRepository.save(txn);
+        // Persist the transaction record with FAILED status (if not already present, e.g. duplicate txId)
+        if (!transactionRepository.existsByTransactionId(request.transactionId())) {
+            BankTransaction txn = new BankTransaction(
+                    request.transactionId(),
+                    request.type(),
+                    request.sourceAccountId(),
+                    request.destinationAccountId(),
+                    request.amount(),
+                    TransactionStatus.FAILED,
+                    request.channel() != null ? request.channel() : "SYSTEM"
+            );
+            transactionRepository.save(txn);
+        }
 
         // Persist the structured failure details
         FailedTransaction failure = FailedTransaction.builder()
