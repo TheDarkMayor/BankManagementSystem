@@ -8,7 +8,7 @@ spring:
   # ── Database ──
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/banking_db
+    url: jdbc:postgresql://localhost:5433/banking_db
     username: banking_app
     password: banking_secret_2026
     hikari: # this connection pool keeps database connections open and ready for use

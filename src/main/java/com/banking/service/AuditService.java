@@ -25,11 +25,11 @@ public class AuditService {
     private final FailedTransactionRepository failedTxnRepository;
 
     /**
-     * Saves a success audit record in its OWN database transaction.
-     * REQUIRES_NEW suspends the caller's transaction, opens a new one,
-     * commits it, then resumes the caller — so this record always persists.
+     * Saves a success audit record in the active transaction (or starts one if none exists).
+     * Running in the caller's transaction ensures the parent bank_transaction row is visible
+     * to the foreign key constraint and avoids acquiring a second pool connection.
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void recordAudit(String txId, String threadName,
                             long durationMs, String executionStatus) {
         TransactionAudit audit = TransactionAudit.builder()

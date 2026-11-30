@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 
@@ -25,13 +25,14 @@ public class BankingService {
     private final AccountRepository accountRepository;
     private final BankTransactionRepository transactionRepository;
     private final AuditService auditService;
+    private final TransactionTemplate transactionTemplate;
 
     // ═══════════════════════════════════════════════════════════
     // PUBLIC ENTRY POINT
-    // Single @Transactional boundary — all balance mutations are
-    // atomic. Helper methods are private to avoid proxy bypass.
+    // Uses TransactionTemplate so the main transaction commits or
+    // rolls back (and releases its DB connection) BEFORE recordFailure
+    // runs — preventing FK visibility errors and pool deadlocks.
     // ═══════════════════════════════════════════════════════════
-    @Transactional
     public TransactionResult processTransaction(TransactionRequest request) {
         long startNanos = System.nanoTime();
         String txId = request.transactionId();
@@ -40,35 +41,36 @@ public class BankingService {
         MDC.put("txType", request.type().name());
 
         try {
-            // ── Step 1: Input validation ──
-            validateRequest(request);
+            return transactionTemplate.execute(status -> {
+                // ── Step 1: Input validation ──
+                validateRequest(request);
 
-            // ── Step 2: Idempotency check — Tier 1 (application layer) ──
-            // Tier 2 is the DB PRIMARY KEY constraint on bank_transaction
-            if (transactionRepository.existsByTransactionId(txId)) {
-                throw new DuplicateTransactionException(txId);
-            }
+                // ── Step 2: Idempotency check — Tier 1 (application layer) ──
+                // Tier 2 is the DB PRIMARY KEY constraint on bank_transaction
+                if (transactionRepository.existsByTransactionId(txId)) {
+                    throw new DuplicateTransactionException(txId);
+                }
 
-            // ── Step 3: Route to type-specific handler ──
-            switch (request.type()) {
-                case DEPOSIT    -> processDeposit(request);
-                case WITHDRAWAL -> processWithdrawal(request);
-                case TRANSFER   -> processTransfer(request);
-            }
+                // ── Step 3: Route to type-specific handler ──
+                switch (request.type()) {
+                    case DEPOSIT    -> processDeposit(request);
+                    case WITHDRAWAL -> processWithdrawal(request);
+                    case TRANSFER   -> processTransfer(request);
+                }
 
-            // ── Step 4: Record success audit in separate transaction ──
-            long durationMs = (System.nanoTime() - startNanos) / 1_000_000;
-            auditService.recordAudit(txId, Thread.currentThread().getName(),
-                    durationMs, "SUCCESS");
+                // ── Step 4: Record success audit in same transaction ──
+                long durationMs = (System.nanoTime() - startNanos) / 1_000_000;
+                auditService.recordAudit(txId, Thread.currentThread().getName(),
+                        durationMs, "SUCCESS");
 
-            log.info("Transaction completed in {}ms", durationMs);
-            return new TransactionResult(txId, TransactionStatus.SUCCESS,
-                    "Transaction processed", durationMs);
+                log.info("Transaction completed in {}ms", durationMs);
+                return new TransactionResult(txId, TransactionStatus.SUCCESS,
+                        "Transaction processed", durationMs);
+            });
 
         } catch (BankingException ex) {
             // ── Step 5: Record failure in separate transaction ──
-            // Re-throw AFTER recording so @Transactional rolls back balance changes.
-            // The failure records survive because AuditService uses REQUIRES_NEW.
+            // Main transaction has already rolled back and released its connection.
             long durationMs = (System.nanoTime() - startNanos) / 1_000_000;
             auditService.recordFailure(request, ex, durationMs);
 
