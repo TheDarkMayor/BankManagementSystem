@@ -71,10 +71,11 @@ GROUP BY a.account_id, c.full_name, a.balance, a.status
 HAVING COUNT(bt.transaction_id) > 10
 ORDER BY transaction_count DESC;
 
--- Query 5: Complete Transaction History for a Customer (e.g., customer_id = 1)
+-- Query 5: Complete Transaction History for a Customer (e.g., customer_id = 1501)
+-- Uses UNION ALL instead of OR so PostgreSQL uses idx_txn_source_account and idx_txn_dest_account
 EXPLAIN ANALYZE
 WITH customer_accounts AS (
-    SELECT account_id FROM account WHERE customer_id = 1
+    SELECT account_id FROM account WHERE customer_id = 1501
 )
 SELECT
     bt.transaction_id,
@@ -85,12 +86,20 @@ SELECT
     bt.amount,
     bt.status,
     bt.channel,
-    CASE
-        WHEN bt.source_account_id IN (SELECT account_id FROM customer_accounts)
-            THEN 'DEBIT'
-        ELSE 'CREDIT'
-    END AS direction
+    'DEBIT' AS direction
 FROM bank_transaction bt
-WHERE bt.source_account_id      IN (SELECT account_id FROM customer_accounts)
-   OR bt.destination_account_id IN (SELECT account_id FROM customer_accounts)
-ORDER BY bt.created_at DESC;
+WHERE bt.source_account_id IN (SELECT account_id FROM customer_accounts)
+UNION ALL
+SELECT
+    bt.transaction_id,
+    bt.created_at,
+    bt.type,
+    bt.source_account_id,
+    bt.destination_account_id,
+    bt.amount,
+    bt.status,
+    bt.channel,
+    'CREDIT' AS direction
+FROM bank_transaction bt
+WHERE bt.destination_account_id IN (SELECT account_id FROM customer_accounts)
+ORDER BY created_at DESC;
