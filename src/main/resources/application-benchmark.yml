@@ -1,0 +1,4 @@
+logging:
+  level:
+    com.banking.service.BankingService: WARN
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF

@@ -4,9 +4,17 @@ target/
 !**/src/test/**/target/
 .kotlin
 logs/
+*.log
 detailed_phase_guide.md
 database_design.md
 java_architecture.md
+
+### Frontend (React / Vite) ###
+node_modules/
+frontend/dist/
+frontend/.vite/
+.env
+.env.local
 
 ### IntelliJ IDEA ###
 .idea/modules.xml

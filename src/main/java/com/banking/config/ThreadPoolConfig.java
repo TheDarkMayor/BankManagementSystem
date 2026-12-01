@@ -29,7 +29,7 @@ public class ThreadPoolConfig {
                 new ThreadPoolExecutor.CallerRunsPolicy() // backpressure: caller runs when queue full
         );
 
-        executor.allowCoreThreadTimeOut(true); // terminate threads after timeout
+        // executor.allowCoreThreadTimeOut(true); // terminate threads after timeout
         return executor;
     }
 }

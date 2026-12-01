@@ -41,10 +41,10 @@ public class BankingService {
         MDC.put("txType", request.type().name());
 
         try {
-            return transactionTemplate.execute(status -> {
-                // ── Step 1: Input validation ──
-                validateRequest(request);
+            // ── Step 1: Input validation (before acquiring a DB connection) ──
+            validateRequest(request);
 
+            TransactionResult result = transactionTemplate.execute(status -> {
                 // ── Step 2: Idempotency check — Tier 1 (application layer) ──
                 // Tier 2 is the DB PRIMARY KEY constraint on bank_transaction
                 if (transactionRepository.existsByTransactionId(txId)) {
@@ -63,10 +63,12 @@ public class BankingService {
                 auditService.recordAudit(txId, Thread.currentThread().getName(),
                         durationMs, "SUCCESS");
 
-                log.info("Transaction completed in {}ms", durationMs);
                 return new TransactionResult(txId, TransactionStatus.SUCCESS,
                         "Transaction processed", durationMs);
             });
+
+            log.info("Transaction completed in {}ms", result.durationMs());
+            return result;
 
         } catch (BankingException ex) {
             // ── Step 5: Record failure in separate transaction ──
@@ -98,7 +100,7 @@ public class BankingService {
 
         saveLedgerEntry(request, TransactionStatus.SUCCESS);
 
-        log.info("DEPOSIT: {} credited ₹{} → balance ₹{}",
+        log.debug("DEPOSIT: {} credited ₹{} → balance ₹{}",
                 destId, request.amount(), account.getBalance());
     }
 
@@ -119,7 +121,7 @@ public class BankingService {
 
         saveLedgerEntry(request, TransactionStatus.SUCCESS);
 
-        log.info("WITHDRAWAL: {} debited ₹{} → balance ₹{}",
+        log.debug("WITHDRAWAL: {} debited ₹{} → balance ₹{}",
                 srcId, request.amount(), account.getBalance());
     }
 
@@ -170,7 +172,7 @@ public class BankingService {
 
         saveLedgerEntry(request, TransactionStatus.SUCCESS);
 
-        log.info("TRANSFER: {} → {} ₹{} | src balance ₹{} | dest balance ₹{}",
+        log.debug("TRANSFER: {} → {} ₹{} | src balance ₹{} | dest balance ₹{}",
                 srcId, destId, request.amount(),
                 source.getBalance(), dest.getBalance());
     }
