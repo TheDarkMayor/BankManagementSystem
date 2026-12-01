@@ -36,6 +36,42 @@
 
 ---
 
+### Post-Optimization Benchmark Results (`benchmark` Profile)
+
+After optimizing the transaction execution path and benchmark configuration (`--spring.profiles.active=benchmark`, HikariCP `maximum-pool-size: 10`), the full 4-run suite (`200,000` total transactions) dropped from **~46.7 minutes (`2,800,018 ms`)** to **~13.0 minutes (`780,177 ms`)** (**3.59× overall speedup**):
+
+| Threads | Total | Success | Failed | Total Time (`Elapsed(ms)`) | Throughput (`TPS`) | Per-Tx `p95(ms)` | Speedup vs Baseline |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | 50,000 | 48,086 | 1,914 | 388,907 ms (~6.5 min) | 128.57 | 11 ms | **3.98×** (32.32 → 128.57 TPS) |
+| **5** | 50,000 | 48,086 | 1,914 | 129,891 ms (~2.2 min) | 384.94 | 24 ms | **3.64×** (105.69 → 384.94 TPS) |
+| **10** | 50,000 | 48,086 | 1,914 | 145,569 ms (~2.4 min) | 343.48 | 60 ms | **2.90×** (118.25 → 343.48 TPS) |
+| **20** | 50,000 | 48,086 | 1,914 | 115,810 ms (~1.9 min) | 431.74 | 127 ms (`avg=46.30ms`, `p99=233ms`) | **3.08×** (140.10 → 431.74 TPS) |
+
+#### What Was Changed
+1. **Single-round-trip PostgreSQL PL/pgSQL execution (`BankingService.processTransaction` → `process_banking_tx`)**:
+   - Replaced 6–8 sequential JPA/Hibernate round-trips per transaction (`existsByTransactionId`, `SELECT ... FOR UPDATE`, `UPDATE account`, `saveAndFlush`, `GenerationType.IDENTITY` audit insert, `COMMIT`) with a single autocommit PL/pgSQL function `process_banking_tx(...)` executing canonical `COLLATE "C"` ordered row locks, balance updates, `bank_transaction` insert (relying on the PK for idempotency), and `transaction_audit` insert in 1 DB round-trip.
+   - Moved request validation and logging outside the DB transaction and wrapped Logback appenders in `AsyncAppender` (`neverBlock=true`).
+2. **Eliminated FK failure storms (`AuditService.recordFailure`)**:
+   - Switched failure recording to `JdbcTemplate` (`ON CONFLICT (transaction_id) DO NOTHING`) and skipped the doomed `bank_transaction` insert on PostgreSQL for `AccountNotFoundException` (`INVALID-ACC-*`), preventing ~1,000 `REQUIRES_NEW` rollbacks and `BatchUpdateException` stack traces per 50k run.
+3. **Batch seeding (`BenchmarkRunner.resetAndSeedDatabase`)**:
+   - Replaced ~600 sequential JPA queries per run with `TRUNCATE ... RESTART IDENTITY CASCADE` and `JdbcTemplate.batchUpdate(...)`, cutting setup time from ~15.4s to milliseconds.
+4. **Benchmark DB & pool tuning (`application-benchmark.yml`)**:
+   - Configured `connection-init-sql: SET synchronous_commit = off`, `maximum-pool-size: 10`, `minimum-idle: 10`, `prepareThreshold: 1`, `reWriteBatchedInserts: true`, and `sslMode: disable`.
+
+#### Reason Behind the Results
+1. **Why 1-thread throughput jumped ~4× (32.32 → 128.57 TPS, `p95` 42 ms → 11 ms)**:
+   - Collapsing 6–8 sequential SQL round-trips + `fsync` commits into 1 autocommit round-trip with `synchronous_commit = off` cut per-transaction latency to ~7.8 ms on average.
+2. **Why throughput plateaus around ~343–432 TPS instead of ~2,500–5,500 TPS**:
+   - **Docker Desktop (WSL2) TCP port-forwarding latency**: Each network round-trip from the Windows JVM to `postgres:16-alpine` on `localhost:5433` traverses the Windows↔WSL2 proxy (`wslrelay.exe`), adding a ~4–8 ms RTT floor per query (`1 / ~0.0078s ≈ 128 TPS` on 1 thread).
+   - **Pool saturation & row-lock contention (`5` → `10` → `20` threads)**: With `maximum-pool-size: 10` and 200 seeded accounts (50% transfers locking 2 accounts each), concurrency above 5 threads saturates the 10-connection pool and increases row-lock queueing (`p95` rises from 11 ms → 24 ms → 60 ms → 127 ms), while 20 threads still slightly edge out 10 threads in total wall-clock time by keeping the pool queue continuously fed across occasional `REQUIRES_NEW` failure-recording pauses and lock waits.
+   - To reach ~2,500+ TPS on 1 thread, the benchmark would need to target a native local PostgreSQL instance (sub-0.2 ms loopback RTT) or run inside WSL2/the Docker network to bypass Windows↔WSL2 port forwarding.
+3. - Scaling from 1 to 5 workers yielded a near-linear 3x improvement in throughput (128 TPS to 384 TPS), indicating efficient utilization of CPU cores and database connections. However, scaling to 20 workers resulted in diminishing returns (431 TPS), accompanied by an increase in p95 latency (from 24ms to 127ms).
+4. - Identified Bottlenecks at High Concurrency:
+5. - Database Row-Level Lock Contention: As thread count increases, the probability of concurrent transfers targeting the same ACCOUNT rows increases. Threads must wait for SELECT ... FOR UPDATE (or atomic update) locks to release, increasing p95 latency.
+6. - Connection Pool Saturation: With a HikariCP maximum-pool-size of 30, 20 active worker threads leave minimal headroom. Occasional thread blocking occurs while waiting for a connection to be returned to the pool.
+7. - Context Switching Overhead: Beyond the optimal thread count (aligned with available CPU cores), the OS spends more time switching between threads than executing actual business logic.
+---
+
 ## 3. SQL Query Optimization & `EXPLAIN ANALYZE` (on 48,086 `bank_transaction` rows)
 
 ### Summary of Findings

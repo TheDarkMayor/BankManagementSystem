@@ -1,85 +1,117 @@
 package com.banking.service;
 
 import com.banking.dto.TransactionRequest;
-import com.banking.entity.BankTransaction;
-import com.banking.entity.FailedTransaction;
-import com.banking.entity.TransactionAudit;
 import com.banking.enums.TransactionStatus;
+import com.banking.exception.AccountNotFoundException;
 import com.banking.exception.BankingException;
-import com.banking.repository.BankTransactionRepository;
-import com.banking.repository.FailedTransactionRepository;
-import com.banking.repository.TransactionAuditRepository;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AuditService {
 
-    private final BankTransactionRepository transactionRepository;
-    private final TransactionAuditRepository auditRepository;
-    private final FailedTransactionRepository failedTxnRepository;
+    private static final String SQL_INSERT_AUDIT =
+            "INSERT INTO transaction_audit (transaction_id, thread_name, duration_ms, execution_status, created_at) " +
+            "VALUES (?, ?, ?, ?, ?)";
+
+    private static final String SQL_INSERT_FAILED_TXN_PG =
+            "INSERT INTO bank_transaction " +
+            "(transaction_id, type, source_account_id, destination_account_id, amount, status, channel, created_at) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (transaction_id) DO NOTHING";
+
+    private static final String SQL_EXISTS_TXN =
+            "SELECT COUNT(*) FROM bank_transaction WHERE transaction_id = ?";
+
+    private static final String SQL_INSERT_TXN =
+            "INSERT INTO bank_transaction " +
+            "(transaction_id, type, source_account_id, destination_account_id, amount, status, channel, created_at) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+    private static final String SQL_INSERT_FAILURE =
+            "INSERT INTO failed_transaction (transaction_id, error_category, failure_reason, failed_at) " +
+            "VALUES (?, ?, ?, ?)";
+
+    private final DataSource dataSource;
+    private final JdbcTemplate jdbcTemplate;
+
+    private volatile boolean isPostgres;
+
+    @PostConstruct
+    void initDialect() {
+        try (Connection conn = dataSource.getConnection()) {
+            this.isPostgres = "PostgreSQL".equalsIgnoreCase(conn.getMetaData().getDatabaseProductName());
+        } catch (Exception ex) {
+            this.isPostgres = false;
+        }
+    }
 
     /**
-     * Saves a success audit record in the active transaction (or starts one if none exists).
-     * Running in the caller's transaction ensures the parent bank_transaction row is visible
-     * to the foreign key constraint and avoids acquiring a second pool connection.
+     * Saves an audit record in the active transaction.
      */
     @Transactional
     public void recordAudit(String txId, String threadName,
                             long durationMs, String executionStatus) {
-        TransactionAudit audit = TransactionAudit.builder()
-                .transactionId(txId)
-                .threadName(threadName)
-                .durationMs(durationMs)
-                .executionStatus(executionStatus)
-                .build();
-        auditRepository.save(audit);
+        Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+        jdbcTemplate.update(SQL_INSERT_AUDIT,
+                txId, truncate(threadName, 50), durationMs, executionStatus, now);
     }
 
     /**
      * Records the failed transaction ledger entry, failure details, and audit record
      * in a SEPARATE transaction (REQUIRES_NEW).
-     *
-     * Why this must be REQUIRES_NEW:
-     * The main transaction will ROLLBACK (to undo partial balance changes).
-     * Without REQUIRES_NEW, these failure records would be rolled back too,
-     * leaving no audit trail for the failed attempt.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordFailure(TransactionRequest request,
                               BankingException ex, long durationMs) {
-        // Persist the transaction record with FAILED status (if not already present, e.g. duplicate txId)
-        if (!transactionRepository.existsByTransactionId(request.transactionId())) {
-            BankTransaction txn = new BankTransaction(
-                    request.transactionId(),
-                    request.type(),
-                    request.sourceAccountId(),
-                    request.destinationAccountId(),
-                    request.amount(),
-                    TransactionStatus.FAILED,
-                    request.channel() != null ? request.channel() : "SYSTEM"
-            );
-            transactionRepository.save(txn);
+        // On PostgreSQL, bank_transaction has FK constraints to account(account_id) and
+        // chk_txn_account_logic requires non-null account IDs, so nonexistent accounts
+        // cannot be inserted into bank_transaction without triggering an FK error.
+        if (isPostgres && ex instanceof AccountNotFoundException) {
+            log.debug("Skipping ledger failure insert for nonexistent account txId={}", request.transactionId());
+            return;
         }
 
-        // Persist the structured failure details
-        FailedTransaction failure = FailedTransaction.builder()
-                .transactionId(request.transactionId())
-                .errorCategory(ex.getCategory())
-                .failureReason(ex.getMessage())
-                .build();
-        failedTxnRepository.save(failure);
+        String txId = request.transactionId();
+        String channel = request.channel() != null ? request.channel() : "SYSTEM";
+        Timestamp now = Timestamp.valueOf(LocalDateTime.now());
 
-        // Persist the audit record for this failed transaction
-        recordAudit(request.transactionId(),
-                Thread.currentThread().getName(), durationMs, "FAILED");
+        if (isPostgres) {
+            jdbcTemplate.update(SQL_INSERT_FAILED_TXN_PG,
+                    txId, request.type().name(), request.sourceAccountId(),
+                    request.destinationAccountId(), request.amount(),
+                    TransactionStatus.FAILED.name(), channel, now);
+        } else {
+            Integer existing = jdbcTemplate.queryForObject(SQL_EXISTS_TXN, Integer.class, txId);
+            if (existing == null || existing == 0) {
+                jdbcTemplate.update(SQL_INSERT_TXN,
+                        txId, request.type().name(), request.sourceAccountId(),
+                        request.destinationAccountId(), request.amount(),
+                        TransactionStatus.FAILED.name(), channel, now);
+            }
+        }
 
-        log.debug("Failure recorded for txId={} category={}", 
-                request.transactionId(), ex.getCategory());
+        jdbcTemplate.update(SQL_INSERT_FAILURE,
+                txId, ex.getCategory().name(), ex.getMessage(), now);
+
+        jdbcTemplate.update(SQL_INSERT_AUDIT,
+                txId, truncate(Thread.currentThread().getName(), 50), durationMs, "FAILED", now);
+
+        log.debug("Failure recorded for txId={} category={}", txId, ex.getCategory());
+    }
+
+    private String truncate(String s, int maxLen) {
+        return s != null && s.length() > maxLen ? s.substring(0, maxLen) : s;
     }
 }

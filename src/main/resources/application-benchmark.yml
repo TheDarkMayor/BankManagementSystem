@@ -1,4 +1,16 @@
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 10
+      connection-init-sql: SET synchronous_commit = off
+      data-source-properties:
+        prepareThreshold: 1
+        reWriteBatchedInserts: true
+        sslMode: disable
+
 logging:
   level:
     com.banking.service.BankingService: WARN
+    com.banking.service.AuditService: WARN
     org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF

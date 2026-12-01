@@ -2,16 +2,19 @@ package com.banking.simulator;
 
 import com.banking.config.CustomThreadFactory;
 import com.banking.dto.TransactionRequest;
-import com.banking.entity.Account;
-import com.banking.entity.Customer;
 import com.banking.enums.AccountStatus;
-import com.banking.repository.*;
 import com.banking.service.BankingService;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import javax.sql.DataSource;
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,11 +37,20 @@ public class BenchmarkRunner {
 
     private final BankingService bankingService;
     private final TransactionGenerator generator;
-    private final AccountRepository accountRepository;
-    private final CustomerRepository customerRepository;
-    private final BankTransactionRepository transactionRepository;
-    private final FailedTransactionRepository failedTxnRepository;
-    private final TransactionAuditRepository auditRepository;
+    private final DataSource dataSource;
+    private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate transactionTemplate;
+
+    private volatile boolean isPostgres;
+
+    @PostConstruct
+    void initDialect() {
+        try (Connection conn = dataSource.getConnection()) {
+            this.isPostgres = "PostgreSQL".equalsIgnoreCase(conn.getMetaData().getDatabaseProductName());
+        } catch (Exception ex) {
+            this.isPostgres = false;
+        }
+    }
 
     public record BenchmarkResult(
             int threadCount,
@@ -176,37 +188,55 @@ public class BenchmarkRunner {
      * with ample initial balances so each benchmark run starts from an identical state.
      */
     public void resetAndSeedDatabase(int accountCount) {
-        auditRepository.deleteAllInBatch();
-        failedTxnRepository.deleteAllInBatch();
-        transactionRepository.deleteAllInBatch();
-        accountRepository.deleteAllInBatch();
-        customerRepository.deleteAllInBatch();
+        transactionTemplate.executeWithoutResult(status -> {
+            if (isPostgres) {
+                jdbcTemplate.execute(
+                        "TRUNCATE TABLE transaction_audit, failed_transaction, bank_transaction, account, customer RESTART IDENTITY CASCADE");
+            } else {
+                jdbcTemplate.update("DELETE FROM transaction_audit");
+                jdbcTemplate.update("DELETE FROM failed_transaction");
+                jdbcTemplate.update("DELETE FROM bank_transaction");
+                jdbcTemplate.update("DELETE FROM account");
+                jdbcTemplate.update("DELETE FROM customer");
+            }
 
-        List<Customer> customers = new ArrayList<>(accountCount);
-        for (int i = 1; i <= accountCount; i++) {
-            Customer c = new Customer();
-            c.setNationalId(String.format("BENCH-NAT-%05d", i));
-            c.setFullName("Benchmark Customer " + i);
-            c.setCreatedAt(LocalDateTime.now());
-            customers.add(c);
-        }
-        List<Customer> savedCustomers = customerRepository.saveAll(customers);
+            Timestamp now = Timestamp.valueOf(LocalDateTime.now());
 
-        List<Account> accounts = new ArrayList<>(accountCount);
-        LocalDateTime now = LocalDateTime.now();
-        for (int i = 0; i < accountCount; i++) {
-            Account acc = new Account();
-            acc.setAccountId(String.format("BENCH-%05d", i + 1));
-            acc.setCustomer(savedCustomers.get(i));
-            acc.setBalance(new BigDecimal("500000.00"));
-            acc.setCurrency("INR");
-            acc.setStatus(AccountStatus.ACTIVE);
-            acc.setVersion(0L);
-            acc.setCreatedAt(now);
-            acc.setUpdatedAt(now);
-            accounts.add(acc);
-        }
-        accountRepository.saveAll(accounts);
+            List<Object[]> customerRows = new ArrayList<>(accountCount);
+            for (int i = 1; i <= accountCount; i++) {
+                customerRows.add(new Object[]{
+                        String.format("BENCH-NAT-%05d", i),
+                        "Benchmark Customer " + i,
+                        now
+                });
+            }
+            jdbcTemplate.batchUpdate(
+                    "INSERT INTO customer (national_id, full_name, created_at) VALUES (?, ?, ?)",
+                    customerRows);
+
+            List<Long> customerIds = jdbcTemplate.queryForList(
+                    "SELECT customer_id FROM customer WHERE national_id LIKE 'BENCH-NAT-%' ORDER BY customer_id ASC",
+                    Long.class);
+
+            BigDecimal initialBalance = new BigDecimal("500000.00");
+            List<Object[]> accountRows = new ArrayList<>(accountCount);
+            for (int i = 0; i < accountCount; i++) {
+                accountRows.add(new Object[]{
+                        String.format("BENCH-%05d", i + 1),
+                        customerIds.get(i),
+                        initialBalance,
+                        "INR",
+                        AccountStatus.ACTIVE.name(),
+                        0L,
+                        now,
+                        now
+                });
+            }
+            jdbcTemplate.batchUpdate(
+                    "INSERT INTO account (account_id, customer_id, balance, currency, status, version, created_at, updated_at) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    accountRows);
+        });
     }
 
     private long percentileMs(long[] sortedLatenciesNs, double percentile) {

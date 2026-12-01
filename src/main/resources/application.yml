@@ -21,13 +21,14 @@ spring:
 
   # ── JPA / Hibernate ──
   jpa: # to work with databases
+    open-in-view: false
     hibernate: # handle sql generation and execution
       ddl-auto: none # you DO NOT want your application to delete or alter database structure on startup
     show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect #to generate pgsql appropriate sql query
-        format_sql: true
+        format_sql: false
         jdbc:
           batch_size: 50 #group compatible statements together and send as one batch
         order_inserts: true
