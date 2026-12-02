@@ -28,7 +28,6 @@ export default function LedgerView({ recent, failures }) {
           <table>
             <thead>
               <tr>
-                <th>Transaction ID</th>
                 <th>Type</th>
                 <th>Source</th>
                 <th>Destination</th>
@@ -41,7 +40,6 @@ export default function LedgerView({ recent, failures }) {
             <tbody>
               {recent.map((t) => (
                 <tr key={t.transactionId}>
-                  <td className="mono">{t.transactionId}</td>
                   <td>
                     <span className="badge badge-type">{t.type}</span>
                   </td>
@@ -57,7 +55,7 @@ export default function LedgerView({ recent, failures }) {
               ))}
               {recent.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="muted-text">
+                  <td colSpan="7" className="muted-text">
                     No transactions found.
                   </td>
                 </tr>
@@ -71,7 +69,6 @@ export default function LedgerView({ recent, failures }) {
             <thead>
               <tr>
                 <th>Failure ID</th>
-                <th>Transaction ID</th>
                 <th>Category</th>
                 <th>Reason</th>
                 <th>Failed At</th>
@@ -81,7 +78,6 @@ export default function LedgerView({ recent, failures }) {
               {failures.map((f) => (
                 <tr key={f.failureId}>
                   <td className="mono">{f.failureId}</td>
-                  <td className="mono">{f.transactionId}</td>
                   <td>
                     <span className="badge badge-failed">{f.errorCategory}</span>
                   </td>
@@ -91,7 +87,7 @@ export default function LedgerView({ recent, failures }) {
               ))}
               {failures.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="muted-text">
+                  <td colSpan="4" className="muted-text">
                     No failed transactions found.
                   </td>
                 </tr>

@@ -5,11 +5,9 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
   const isCustomer = user.role === "CUSTOMER";
   const [type, setType] = useState("TRANSFER");
   const [txId, setTxId] = useState(() => crypto.randomUUID());
-  const [lastTxId, setLastTxId] = useState(null);
   const [sourceAccountId, setSourceAccountId] = useState("");
   const [destinationAccountId, setDestinationAccountId] = useState("");
   const [amount, setAmount] = useState("1000.00");
-  const [channel, setChannel] = useState("WEB_UI");
   const [result, setResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -26,21 +24,22 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
       setDestinationAccountId(accounts[1].accountId);
     } else if (isCustomer && type === "DEPOSIT" && !ownsDest) {
       setDestinationAccountId(accounts[0].accountId);
+    } else if (isCustomer && type === "TRANSFER" && destinationAccountId === sourceAccountId) {
+      setDestinationAccountId("");
     }
   }, [accounts, isCustomer, type, sourceAccountId, destinationAccountId]);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setSubmitting(true);
-    setLastTxId(txId);
 
     const payload = {
-      transactionId: txId.trim(),
+      transactionId: txId,
       type,
       sourceAccountId: type === "DEPOSIT" ? null : sourceAccountId.trim(),
       destinationAccountId: type === "WITHDRAWAL" ? null : destinationAccountId.trim(),
       amount: parseFloat(amount),
-      channel: channel.trim() || "WEB_UI"
+      channel: "WEB_UI"
     };
 
     try {
@@ -48,17 +47,18 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
         method: "POST",
         body: JSON.stringify(payload)
       });
-      setResult({ ok: true, status: 200, data });
-      setTxId(crypto.randomUUID());
+      setResult({ ok: true, status: 200, data, submitted: payload });
       await onSuccess();
     } catch (err) {
       setResult({
         ok: false,
         status: err.status || 500,
         error: err.error || "ERROR",
-        message: err.message
+        message: err.message,
+        submitted: payload
       });
     } finally {
+      setTxId(crypto.randomUUID());
       setSubmitting(false);
     }
   }
@@ -78,34 +78,6 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
               <option value="DEPOSIT">DEPOSIT</option>
               <option value="WITHDRAWAL">WITHDRAWAL</option>
             </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="txId">Transaction ID (Idempotency Key)</label>
-            <div className="input-row">
-              <input
-                id="txId"
-                type="text"
-                value={txId}
-                onChange={(e) => setTxId(e.target.value)}
-                required
-              />
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setTxId(crypto.randomUUID())}
-              >
-                New UUID
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={!lastTxId}
-                onClick={() => lastTxId && setTxId(lastTxId)}
-              >
-                Reuse Last
-              </button>
-            </div>
           </div>
 
           {type !== "DEPOSIT" && (
@@ -168,17 +140,6 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="channel">Channel</label>
-            <input
-              id="channel"
-              type="text"
-              maxLength={10}
-              value={channel}
-              onChange={(e) => setChannel(e.target.value)}
-            />
-          </div>
-
           <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
             {submitting ? "Processing..." : "Process Transaction"}
           </button>
@@ -199,8 +160,28 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
               HTTP {result.status} — {result.data.status}
             </strong>
             <br />
-            Transaction ID: <span className="mono">{result.data.transactionId}</span>
-            <br />
+            {result.submitted.type === "TRANSFER" && (
+              <>
+                Sent <strong>{formatINR(result.submitted.amount)}</strong> from{" "}
+                <span className="mono">{result.submitted.sourceAccountId}</span> to{" "}
+                <span className="mono">{result.submitted.destinationAccountId}</span>
+                <br />
+              </>
+            )}
+            {result.submitted.type === "DEPOSIT" && (
+              <>
+                Deposited <strong>{formatINR(result.submitted.amount)}</strong> into{" "}
+                <span className="mono">{result.submitted.destinationAccountId}</span>
+                <br />
+              </>
+            )}
+            {result.submitted.type === "WITHDRAWAL" && (
+              <>
+                Withdrew <strong>{formatINR(result.submitted.amount)}</strong> from{" "}
+                <span className="mono">{result.submitted.sourceAccountId}</span>
+                <br />
+              </>
+            )}
             Message: {result.data.message}
             <br />
             Duration: {result.data.durationMs} ms
@@ -210,6 +191,21 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
             <strong>
               HTTP {result.status} — {result.error}
             </strong>
+            <br />
+            Attempted: {result.submitted.type} of{" "}
+            <strong>{formatINR(result.submitted.amount)}</strong>
+            {result.submitted.sourceAccountId && (
+              <>
+                {" "}
+                from <span className="mono">{result.submitted.sourceAccountId}</span>
+              </>
+            )}
+            {result.submitted.destinationAccountId && (
+              <>
+                {" "}
+                to <span className="mono">{result.submitted.destinationAccountId}</span>
+              </>
+            )}
             <br />
             Message: {result.message}
           </div>

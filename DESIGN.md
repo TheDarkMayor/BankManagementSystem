@@ -2,8 +2,32 @@
 
 ## 1. Concurrency Strategy & Deadlock Prevention
 
-### Why Pessimistic Locking (`SELECT ... FOR UPDATE`)
-Under high contention on shared accounts (e.g., concurrent withdrawals or transfers), optimistic locking (`@Version`) triggers frequent `OptimisticLockException` retries and wasted work. Instead, [AccountRepository.findByIdForUpdate](src/main/java/com/banking/repository/AccountRepository.java) uses `LockModeType.PESSIMISTIC_WRITE`, serializing mutations per account row at the database level.
+### Locking Mechanism Used: Pessimistic Write (Exclusive Row-Level) Locking
+Under high contention on shared accounts (e.g., concurrent withdrawals or transfers), pure optimistic locking (`@Version`) triggers frequent `OptimisticLockException` retries and wasted work. Instead, the system uses **database-level pessimistic exclusive row locks** (complemented by `version` tracking on `Account` and a database `CHECK (balance >= 0)` constraint):
+
+- **Transfers**: Acquire exclusive row locks in canonical lexicographical order (`COLLATE "C"` / `String.compareTo`) via `SELECT ... FOR UPDATE` (in [`BankingService`](src/main/java/com/banking/service/BankingService.java) — `process_banking_tx` on PostgreSQL and `SQL_LOCK_PAIR` on H2, as well as [`AccountRepository.findByIdForUpdate`](src/main/java/com/banking/repository/AccountRepository.java) with `LockModeType.PESSIMISTIC_WRITE`).
+- **Deposits & Withdrawals**: Execute a single atomic `UPDATE account SET balance = balance ± ?, version = version + 1 ... WHERE account_id = ? AND status = 'ACTIVE' [AND balance >= ?]`, which acquires PostgreSQL's exclusive row lock directly on the target row for the duration of the transaction.
+
+### Why Project Design Choices Prevent Lost Updates, Dirty Outcomes, Negative Balances, and Avoidable Deadlocks
+
+1. **Prevents Lost Updates**:
+   - A lost update occurs when two concurrent threads read the same balance `B`, compute `B - X` and `B - Y` independently, and the second write overwrites the first.
+   - Because `SELECT ... FOR UPDATE` and atomic `UPDATE`s acquire an **exclusive row lock** on the `account` row, Thread 2 blocks until Thread 1 commits or rolls back. Thread 2 only reads/modifies the row *after* Thread 1's committed balance is visible, so both deltas are applied sequentially (`B - X - Y`).
+   - Additionally, using exact decimal types (`BigDecimal` in Java, `DECIMAL(15,2)` / `NUMERIC(15,2)` in PostgreSQL) avoids floating-point rounding drift across high-volume runs.
+
+2. **Prevents Dirty Outcomes (Dirty Reads, Partial Mutations & Duplicate Charges)**:
+   - Under PostgreSQL's `READ COMMITTED` isolation and explicit ACID transaction boundaries (single-statement implicit transaction in `process_banking_tx` or `TransactionTemplate` on H2), uncommitted balance changes are invisible to all other transactions.
+   - If any validation fails (`InsufficientBalanceException`, `AccountInactiveException`, `AccountNotFoundException`, `InvalidTransactionException`) or a duplicate `transaction_id` violates the `bank_transaction` primary key, the entire transaction rolls back automatically—leaving no partial debit/credit or orphan ledger/audit row.
+   - **Idempotency enforcement**: `bank_transaction(transaction_id)` acts as an immutable primary-key guard so retried or concurrent duplicate submissions never double-apply a balance mutation.
+
+3. **Prevents Negative Balances (Defense in Depth)**:
+   - **Serialized check-then-debit**: Exclusive row locks prevent two concurrent withdrawals/transfers from both passing the `balance >= amount` check against the same pre-debit balance.
+   - **Atomic predicate & DB constraint**: `WITHDRAWAL` enforces `AND balance >= ?` inside the `UPDATE` statement itself, `TRANSFER` validates `source.balance >= amount` while holding the `FOR UPDATE` lock, and [`schema.sql`](src/main/resources/schema.sql) enforces `CONSTRAINT chk_balance_non_negative CHECK (balance >= 0)` as a hard database-level invariant.
+
+4. **Prevents Avoidable Deadlocks (Row-Level & Connection-Pool)**:
+   - **Canonical row-lock ordering**: Opposite-direction transfers (`A → B` and `B → A`) would deadlock if each thread locked its source account first. Both `process_banking_tx` (`COLLATE "C"`) and `processTransfer` (`String.compareTo`) always lock the lexicographically lower `account_id` before the higher `account_id`, eliminating circular lock-wait cycles (`A → B → A`). Self-transfers (`srcId.equals(destId)`) are also rejected before acquiring locks.
+   - **No connection-pool deadlocks**: Success ledger/audit writes run inside the same single connection/transaction as the balance update, while [`AuditService.recordFailure`](src/main/java/com/banking/service/AuditService.java) (`Propagation.REQUIRES_NEW`) runs *only after* the main transaction has rolled back and released its HikariCP connection—preventing 2-connections-per-thread pool starvation under concurrency.
+   - **Bounded thread-pool backpressure**: [`ThreadPoolConfig`](src/main/java/com/banking/config/ThreadPoolConfig.java) uses a bounded `ArrayBlockingQueue(5000)` with `CallerRunsPolicy`, preventing unbounded thread/queue growth under traffic spikes.
 
 ### Ordered Lock Acquisition
 Opposite-direction transfers (`A → B` and `B → A`) would deadlock if each thread locked its source account first. [BankingService.processTransfer](src/main/java/com/banking/service/BankingService.java) orders locks lexicographically (`firstId < secondId`):

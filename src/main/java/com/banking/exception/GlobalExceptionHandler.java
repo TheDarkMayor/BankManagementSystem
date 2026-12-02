@@ -15,42 +15,42 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InsufficientBalanceException.class)
     public ResponseEntity<Map<String, Object>> handleInsufficientBalance(
             InsufficientBalanceException ex) {
-        log.warn("Transaction rejected: {}", ex.getMessage());
+        log.warn("Transaction rejected: category={}", ex.getCategory());
         return ResponseEntity.status(422).body(errorBody(ex));
     }
 
     @ExceptionHandler(DuplicateTransactionException.class)
     public ResponseEntity<Map<String, Object>> handleDuplicate(
             DuplicateTransactionException ex) {
-        log.warn("Duplicate transaction: {}", ex.getMessage());
+        log.warn("Duplicate transaction rejected: category={}", ex.getCategory());
         return ResponseEntity.status(409).body(errorBody(ex));
     }
 
     @ExceptionHandler(AccountNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(
             AccountNotFoundException ex) {
-        log.warn("Account not found: {}", ex.getMessage());
+        log.warn("Account not found: category={}", ex.getCategory());
         return ResponseEntity.status(404).body(errorBody(ex));
     }
 
     @ExceptionHandler(AccountInactiveException.class)
     public ResponseEntity<Map<String, Object>> handleInactive(
             AccountInactiveException ex) {
-        log.warn("Account inactive: {}", ex.getMessage());
+        log.warn("Account inactive: category={}", ex.getCategory());
         return ResponseEntity.status(422).body(errorBody(ex));
     }
 
     @ExceptionHandler(InvalidTransactionException.class)
     public ResponseEntity<Map<String, Object>> handleInvalid(
             InvalidTransactionException ex) {
-        log.warn("Invalid transaction: {}", ex.getMessage());
+        log.warn("Invalid transaction: category={}", ex.getCategory());
         return ResponseEntity.status(400).body(errorBody(ex));
     }
 
     @ExceptionHandler(BankingException.class)
     public ResponseEntity<Map<String, Object>> handleBankingException(
             BankingException ex) {
-        log.error("Banking error: {}", ex.getMessage());
+        log.error("Banking error: category={}", ex.getCategory());
         return ResponseEntity.status(400).body(errorBody(ex));
     }
 
@@ -59,13 +59,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleDuplicateKey(
             DataIntegrityViolationException ex) {
         if (ex.getMessage() != null && ex.getMessage().contains("bank_transaction_pkey")) {
-            log.warn("Database-level duplicate rejection: {}", ex.getMessage());
+            log.warn("Database-level duplicate rejection (bank_transaction_pkey)");
             return ResponseEntity.status(409).body(Map.of(
                     "error", "DUPLICATE_TRANSACTION",
                     "message", "Transaction already processed (DB constraint)"
             ));
         }
-        log.error("Data integrity violation: {}", ex.getMessage());
+        log.error("Data integrity violation: {}", ex.getMostSpecificCause().getClass().getSimpleName());
         return ResponseEntity.status(409).body(Map.of(
                 "error", "DATA_INTEGRITY_VIOLATION",
                 "message", "A data constraint was violated"

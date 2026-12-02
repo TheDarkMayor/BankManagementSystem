@@ -258,7 +258,7 @@ public class BankingService {
             long durationMs = (System.nanoTime() - startNanos) / 1_000_000;
             auditService.recordFailure(request, ex, durationMs);
 
-            log.warn("Transaction failed: {} ({}ms)", ex.getMessage(), durationMs);
+            log.warn("Transaction failed: category={} ({}ms)", ex.getCategory(), durationMs);
             throw ex;
 
         } finally {
@@ -348,7 +348,7 @@ public class BankingService {
             throwFailureForAccount(destId, null);
         }
 
-        log.debug("DEPOSIT: {} credited ₹{}", destId, request.amount());
+        log.debug("DEPOSIT completed for account={}", maskAccountId(destId));
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -362,7 +362,7 @@ public class BankingService {
             throwFailureForAccount(srcId, request.amount());
         }
 
-        log.debug("WITHDRAWAL: {} debited ₹{}", srcId, request.amount());
+        log.debug("WITHDRAWAL completed for account={}", maskAccountId(srcId));
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -423,7 +423,7 @@ public class BankingService {
                 new Object[]{secondDelta, now, secondId}
         ));
 
-        log.debug("TRANSFER: {} → {} ₹{}", srcId, destId, request.amount());
+        log.debug("TRANSFER completed: {} → {}", maskAccountId(srcId), maskAccountId(destId));
     }
 
     private void throwFailureForAccount(String accountId, BigDecimal requiredAmount) {
@@ -498,5 +498,12 @@ public class BankingService {
                 request.channel() != null ? request.channel() : "SYSTEM",
                 now
         );
+    }
+
+    private String maskAccountId(String accountId) {
+        if (accountId == null || accountId.length() <= 4) {
+            return "****";
+        }
+        return "****" + accountId.substring(accountId.length() - 4);
     }
 }

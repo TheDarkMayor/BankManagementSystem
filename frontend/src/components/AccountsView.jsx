@@ -107,7 +107,6 @@ export default function AccountsView({ accounts, isAdmin }) {
             <table>
               <thead>
                 <tr>
-                  <th>Transaction ID</th>
                   <th>Type</th>
                   <th>From</th>
                   <th>To</th>
@@ -119,7 +118,6 @@ export default function AccountsView({ accounts, isAdmin }) {
               <tbody>
                 {detail.recentTransactions.map((t) => (
                   <tr key={t.transactionId}>
-                    <td className="mono">{t.transactionId}</td>
                     <td>
                       <span className="badge badge-type">{t.type}</span>
                     </td>
@@ -134,7 +132,7 @@ export default function AccountsView({ accounts, isAdmin }) {
                 ))}
                 {detail.recentTransactions.length === 0 && (
                   <tr>
-                    <td colSpan="7" className="muted-text">
+                    <td colSpan="6" className="muted-text">
                       No transactions for this account yet.
                     </td>
                   </tr>
