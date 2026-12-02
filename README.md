@@ -38,14 +38,28 @@ mvn clean test
 # 3. Run the mandatory concurrency test specifically
 mvn test -Dtest=ConcurrentWithdrawalTest
 
-# 4. Run the REST API server (http://localhost:8081)
+# 4. Run the REST API server & Web UI (http://localhost:8081)
 mvn spring-boot:run
 
 # 5. Run the 50,000-transaction benchmark suite (1, 5, 10, 20 threads) against PostgreSQL
 mvn spring-boot:run "-Dspring-boot.run.profiles=benchmark"
 ```
 
-### API Endpoint
+### Web UI & API Authentication
+
+Open `http://localhost:8081` in your browser (or authenticate against `POST /api/auth/login` for API calls) using the default demo credentials:
+
+| Role | Username | Password | Access |
+| :--- | :--- | :--- | :--- |
+| **ADMIN** | `admin` | `admin123` | Full dashboard, all accounts, ledger/failures, execute any transaction |
+| **CUSTOMER** | `<customer_id>` (e.g., `1`) | `customer123` | Own accounts only, execute transactions on owned accounts |
+
+Include the returned token as `Authorization: Bearer <token>` on `/api/**` requests:
+
+```powershell
+# Login and call POST /api/transactions
+$login = Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/auth/login -ContentType "application/json" -Body '{"username":"admin","password":"admin123"}'
+```
 
 `POST /api/transactions`
 
@@ -66,13 +80,11 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=benchmark"
 
 ```mermaid
 flowchart LR
-    Client["Client / Load Simulator"] --> Controller["TransactionController"]
-    Controller --> Service["BankingService (TransactionTemplate)"]
-    Service --> Repo["AccountRepository (SELECT ... FOR UPDATE)"]
-    Service --> Ledger["BankTransactionRepository (Persistable + PK)"]
-    Service --> Audit["AuditService (REQUIRED / REQUIRES_NEW)"]
-    Repo --> DB[("PostgreSQL 16")]
-    Ledger --> DB
+    Client["React UI / REST Client / Load Simulator"] --> Auth["AuthInterceptor (HMAC Token)"]
+    Auth --> Controller["TransactionController"]
+    Controller --> Service["BankingService (PL/pgSQL / JdbcTemplate)"]
+    Service --> DB[("PostgreSQL 16")]
+    Service -->|On Failure| Audit["AuditService (REQUIRES_NEW)"]
     Audit --> DB
 ```
 
@@ -128,31 +140,31 @@ erDiagram
 
 ## Key Design Decisions
 
-- **Concurrency & Deadlock Prevention**: Transfers acquire pessimistic write locks (`SELECT ... FOR UPDATE`) in canonical lexicographical order (`min(src, dest)` then `max(src, dest)`), eliminating AB-BA deadlocks.
-- **Two-Tier Idempotency**: Tier 1 checks `existsByTransactionId(txId)` at the service layer; Tier 2 implements `Persistable<String>` on `BankTransaction` and calls `saveAndFlush()`, forcing an `INSERT` so the database primary key rejects concurrent duplicates.
-- **Separated Operational Logs & Business Audit**: Logback writes operational traces with MDC (`txId`, `txType`) to console and `logs/banking.log`. Business audit rows are persisted to `transaction_audit` (same transaction on success) and `failed_transaction` (`Propagation.REQUIRES_NEW` after rollback on failure).
+- **Concurrency & Deadlock Prevention**: Transfers acquire pessimistic write locks (`SELECT ... FOR UPDATE`) in canonical lexicographical order (`COLLATE "C"` / `min(src, dest)` then `max(src, dest)`), eliminating AB-BA deadlocks. Deposits and withdrawals use atomic `UPDATE`s with `WHERE status = 'ACTIVE'` and `WHERE balance >= amount`.
+- **Single-Round-Trip PostgreSQL Path & Idempotency**: On PostgreSQL, `BankingService` executes `process_banking_tx(...)` in one autocommit round-trip (locking, balance update, `bank_transaction` insert, and `transaction_audit` insert), relying on `bank_transaction(transaction_id)` PK to reject concurrent or sequential duplicates (`DuplicateTransactionException` / HTTP `409`). H2 integration tests use an equivalent `JdbcTemplate` + `TransactionTemplate` path.
+- **Separated Operational Logs & Business Audit**: Logback writes async (`AsyncAppender`), masked operational traces with MDC (`txId`, `txType`) to console and `logs/banking.log`. Business audit rows are persisted to `transaction_audit` (same transaction on success) and `failed_transaction` (`Propagation.REQUIRES_NEW` after rollback on failure).
 
 ---
 
 ## 50,000-Transaction Benchmark Results (PostgreSQL 16)
 
-Workload: 50,000 pre-generated transactions per run (50% `TRANSFER`, 30% `WITHDRAWAL`, 20% `DEPOSIT`, ~2% duplicate IDs, ~2% invalid accounts) across 200 active accounts.
+Workload: 50,000 pre-generated transactions per run (50% `TRANSFER`, 30% `WITHDRAWAL`, 20% `DEPOSIT`, ~2% duplicate IDs, ~2% invalid accounts) across 200 active accounts (`--spring.profiles.active=benchmark`, HikariCP `maximum-pool-size: 10`).
 
-| Threads | Total | Success | Failed | Total Time (`Elapsed(ms)`) | Throughput (`TPS`) | `p95(ms)` |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1** | 50,000 | 48,086 | 1,914 | 1,547,184 ms | 32.32 | 42 ms |
-| **5** | 50,000 | 48,086 | 1,914 | 473,102 ms | 105.69 | 76 ms |
-| **10** | 50,000 | 48,086 | 1,914 | 422,837 ms | 118.25 | 144 ms |
-| **20** | 50,000 | 48,086 | 1,914 | 356,895 ms | 140.10 | 229 ms |
+| Threads | Total | Success | Failed | Baseline Time | Optimized Time | Optimized TPS | `p95(ms)` |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | 50,000 | 48,086 | 1,914 | 1,547,184 ms | 388,907 ms (~6.5 min) | 128.57 | 11 ms |
+| **5** | 50,000 | 48,086 | 1,914 | 473,102 ms | 129,891 ms (~2.2 min) | 384.94 | 24 ms |
+| **10** | 50,000 | 48,086 | 1,914 | 422,837 ms | 145,569 ms (~2.4 min) | 343.48 | 60 ms |
+| **20** | 50,000 | 48,086 | 1,914 | 356,895 ms | 115,810 ms (~1.9 min) | 431.74 | 127 ms |
 
 ---
 
-## Viewing `EXPLAIN ANALYZE` Results
+## Viewing `EXPLAIN ANALYZE` & Report Queries
 
-After running the `benchmark` profile, execute the 5 analytical queries against PostgreSQL:
+After running the `benchmark` profile, execute the 5 analytical `EXPLAIN ANALYZE` queries or individual standalone reports in `src/main/resources/reports/` against PostgreSQL:
 
 ```powershell
 Get-Content src\main\resources\analytical_queries.sql | docker exec -i banking-postgres psql -U banking_app -d banking_db
 ```
 
-Full benchmark analysis and before/after `EXPLAIN ANALYZE` query plans are documented in [phase5_performance_analysis.md](phase5_performance_analysis.md) and [DESIGN.md](DESIGN.md).
+Full benchmark analysis and before/after `EXPLAIN ANALYZE` query plans are documented in [performance_analysis.md](performance_analysis.md) and [DESIGN.md](DESIGN.md).

@@ -40,12 +40,12 @@
 
 After optimizing the transaction execution path and benchmark configuration (`--spring.profiles.active=benchmark`, HikariCP `maximum-pool-size: 10`), the full 4-run suite (`200,000` total transactions) dropped from **~46.7 minutes (`2,800,018 ms`)** to **~13.0 minutes (`780,177 ms`)** (**3.59× overall speedup**):
 
-| Threads | Total | Success | Failed | Total Time (`Elapsed(ms)`) | Throughput (`TPS`) | Per-Tx `p95(ms)` | Speedup vs Baseline |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1** | 50,000 | 48,086 | 1,914 | 388,907 ms (~6.5 min) | 128.57 | 11 ms | **3.98×** (32.32 → 128.57 TPS) |
-| **5** | 50,000 | 48,086 | 1,914 | 129,891 ms (~2.2 min) | 384.94 | 24 ms | **3.64×** (105.69 → 384.94 TPS) |
-| **10** | 50,000 | 48,086 | 1,914 | 145,569 ms (~2.4 min) | 343.48 | 60 ms | **2.90×** (118.25 → 343.48 TPS) |
-| **20** | 50,000 | 48,086 | 1,914 | 115,810 ms (~1.9 min) | 431.74 | 127 ms (`avg=46.30ms`, `p99=233ms`) | **3.08×** (140.10 → 431.74 TPS) |
+| Threads | Total  | Success | Failed | Total Time (`Elapsed(ms)`) | Throughput (`TPS`) |          Per-Tx `p95(ms)`           |       Speedup vs Baseline       |
+|:-------:|:------:|:-------:|:------:|:--------------------------:|:------------------:|:-----------------------------------:|:-------------------------------:|
+|  **1**  | 50,000 | 48,086  | 1,914  |   388,907 ms (~6.5 min)    |       128.57       |                11 ms                | **3.98×** (32.32 → 128.57 TPS)  |
+|  **5**  | 50,000 | 48,086  | 1,914  |   129,891 ms (~2.2 min)    |       384.94       |                24 ms                | **3.64×** (105.69 → 384.94 TPS) |
+| **10**  | 50,000 | 48,086  | 1,914  |   145,569 ms (~2.4 min)    |       343.48       |                60 ms                | **2.90×** (118.25 → 343.48 TPS) |
+| **20**  | 50,000 | 48,086  | 1,914  |   115,810 ms (~1.9 min)    |       431.74       | 127 ms (`avg=46.30ms`, `p99=233ms`) | **3.08×** (140.10 → 431.74 TPS) |
 
 #### What Was Changed
 1. **Single-round-trip PostgreSQL PL/pgSQL execution (`BankingService.processTransaction` → `process_banking_tx`)**:
