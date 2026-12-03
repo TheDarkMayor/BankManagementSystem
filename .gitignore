@@ -5,9 +5,6 @@ target/
 .kotlin
 logs/
 *.log
-detailed_phase_guide.md
-database_design.md
-java_architecture.md
 
 ### Frontend (React / Vite) ###
 node_modules/
@@ -20,7 +17,6 @@ frontend/.vite/
 .idea/modules.xml
 .idea/jarRepositories.xml
 .idea/compiler.xml
-.idea/amazonq.xml
 .idea/libraries/
 *.iws
 *.iml

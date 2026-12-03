@@ -47,6 +47,23 @@ After optimizing the transaction execution path and benchmark configuration (`--
 | **10**  | 50,000 | 48,086  | 1,914  |   145,569 ms (~2.4 min)    |       343.48       |                60 ms                | **2.90×** (118.25 → 343.48 TPS) |
 | **20**  | 50,000 | 48,086  | 1,914  |   115,810 ms (~1.9 min)    |       431.74       | 127 ms (`avg=46.30ms`, `p99=233ms`) | **3.08×** (140.10 → 431.74 TPS) |
 
+```mermaid
+xychart-beta
+    title "Throughput Comparison: Baseline vs Optimized (TPS)"
+    x-axis ["1 Thread", "5 Threads", "10 Threads", "20 Threads"]
+    y-axis "Transactions Per Second (TPS)" 0 --> 500
+    bar [32.32, 105.69, 118.25, 140.10]
+    bar [128.57, 384.94, 343.48, 431.74]
+```
+
+```mermaid
+flowchart LR
+    JVM["Windows JVM (1-20 Worker Threads)"] --> Pool["HikariCP Pool (max 10 connections)"]
+    Pool --> Proxy["Docker Desktop WSL2 Proxy (4-8 ms RTT floor)"]
+    Proxy --> Proc["PostgreSQL process_banking_tx (1 round-trip, synchronous_commit=off)"]
+    Proc --> Locks["200 Account Row Locks (50% Transfers lock 2 rows)"]
+```
+
 #### What Was Changed
 1. **Single-round-trip PostgreSQL PL/pgSQL execution (`BankingService.processTransaction` → `process_banking_tx`)**:
    - Replaced 6–8 sequential JPA/Hibernate round-trips per transaction (`existsByTransactionId`, `SELECT ... FOR UPDATE`, `UPDATE account`, `saveAndFlush`, `GenerationType.IDENTITY` audit insert, `COMMIT`) with a single autocommit PL/pgSQL function `process_banking_tx(...)` executing canonical `COLLATE "C"` ordered row locks, balance updates, `bank_transaction` insert (relying on the PK for idempotency), and `transaction_audit` insert in 1 DB round-trip.

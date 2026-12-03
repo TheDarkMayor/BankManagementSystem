@@ -64,6 +64,16 @@ sequenceDiagram
   - Success ledger and audit writes execute inside the same single transaction/connection as the balance update (`process_banking_tx` on PostgreSQL; `TransactionTemplate` on H2), so `transaction_audit_transaction_id_fkey` sees the `bank_transaction` row and only **1** pool connection is held per thread.
   - Failure audits ([AuditService.recordFailure](src/main/java/com/banking/service/AuditService.java)) run in `Propagation.REQUIRES_NEW` *only after* the main transaction has rolled back and released its connection, preventing 2-connections-per-thread pool starvation.
 
+```mermaid
+flowchart TD
+    Req["Incoming TransactionRequest"] --> Val["1. validateRequest (No DB connection)"]
+    Val --> Exec["2. Execute Main Txn (1 HikariCP connection)"]
+    Exec -->|Success| Commit["Commit Balance + Ledger + Audit -> Release Connection"]
+    Exec -->|BankingException / PK 23505| Rollback["Rollback Main Txn & Release Connection"]
+    Rollback --> FailAudit["3. AuditService.recordFailure (REQUIRES_NEW, 1 connection)"]
+    FailAudit --> Err["Return HTTP 4xx / Throw BankingException"]
+```
+
 ---
 
 ## 4. Performance Analysis (50,000-Transaction Benchmark)
