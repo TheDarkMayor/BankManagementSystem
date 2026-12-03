@@ -22,6 +22,13 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Core ACID transaction processor for DEPOSIT, WITHDRAWAL, and TRANSFER operations.
+ *
+ * <p>On PostgreSQL, delegates to a self-bootstrapped 1-round-trip PL/pgSQL function
+ * ({@code process_banking_tx}); on H2/other databases, executes an equivalent
+ * {@link JdbcTemplate} + {@link TransactionTemplate} sequence.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j

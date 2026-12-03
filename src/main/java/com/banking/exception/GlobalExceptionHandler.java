@@ -8,6 +8,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
 
+/**
+ * Maps domain and database constraint exceptions to consistent HTTP status codes
+ * without exposing sensitive account balances or raw SQL details in logs.
+ */
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {

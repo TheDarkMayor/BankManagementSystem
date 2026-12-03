@@ -4,6 +4,7 @@ import com.banking.enums.ErrorCategory;
 
 import java.math.BigDecimal;
 
+// Thrown when a withdrawal or transfer exceeds the account's available balance (mapped to HTTP 422).
 public class InsufficientBalanceException extends BankingException {
 
     public InsufficientBalanceException(String accountId, BigDecimal balance, BigDecimal amount) {

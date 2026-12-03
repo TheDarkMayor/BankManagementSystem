@@ -2,6 +2,7 @@ package com.banking.exception;
 
 import com.banking.enums.ErrorCategory;
 
+// Thrown for malformed requests such as non-positive amounts, missing fields, or self-transfers (mapped to HTTP 400).
 public class InvalidTransactionException extends BankingException {
 
     public InvalidTransactionException(String reason) {

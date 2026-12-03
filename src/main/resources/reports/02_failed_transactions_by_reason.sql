@@ -13,3 +13,10 @@ SELECT
 FROM failed_transaction ft
 GROUP BY ft.error_category
 ORDER BY failure_count DESC;
+
+-- ===================================================
+-- Results for Failed Transactions Grouped by Reason
+-- ===================================================
+DUPLICATE_TRANSACTION,938,99.89,2026-12-01 17:03:46.810023,2026-12-02 13:23:57.503850
+INSUFFICIENT_FUNDS,1,0.11,2026-12-01 17:26:25.378158,2026-12-01 17:26:25.378158
+

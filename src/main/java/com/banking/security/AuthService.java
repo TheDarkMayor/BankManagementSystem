@@ -20,6 +20,9 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
 
+/**
+ * Issues and verifies stateless HMAC-SHA256 bearer tokens for ADMIN and CUSTOMER sessions.
+ */
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -43,6 +46,9 @@ public class AuthService {
 
     private record TokenPayload(String username, UserRole role, Long customerId, String fullName, long exp) {}
 
+    /**
+     * Authenticates an admin or customer and returns a signed bearer token.
+     */
     public LoginResponse login(String username, String password) {
         String trimmedUser = username == null ? "" : username.trim();
 
@@ -68,6 +74,10 @@ public class AuthService {
         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
     }
 
+    /**
+     * Validates a token's HMAC-SHA256 signature and expiration timestamp.
+     * Uses constant-time comparison to prevent timing side-channel attacks.
+     */
     public Optional<AuthUser> verifyToken(String token) {
         if (token == null || token.isBlank()) {
             return Optional.empty();

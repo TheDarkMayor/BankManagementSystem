@@ -12,6 +12,10 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import java.io.IOException;
 import java.util.Optional;
 
+/**
+ * Enforces bearer-token authentication on {@code /api/**} endpoints and
+ * restricts administrative routes to users with {@link UserRole#ADMIN}.
+ */
 @Component
 @RequiredArgsConstructor
 public class AuthInterceptor implements HandlerInterceptor {
@@ -23,6 +27,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws IOException {
+        // Allow CORS preflight and public login requests without a bearer token
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
             return true;
         }

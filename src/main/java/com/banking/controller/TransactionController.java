@@ -24,6 +24,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
+/**
+ * REST controller for submitting transactions and querying the ledger.
+ *
+ * POST /api/transactions          — submit a DEPOSIT, WITHDRAWAL, or TRANSFER
+ * GET  /api/transactions/recent   — last N successful transactions (admin only)
+ * GET  /api/transactions/failures — last N failed transactions (admin only)
+ */
 @RestController
 @RequestMapping("/api/transactions")
 @RequiredArgsConstructor
@@ -35,17 +42,30 @@ public class TransactionController {
     private final BankTransactionRepository transactionRepository;
     private final FailedTransactionRepository failedTxnRepository;
 
+    /**
+     * POST /api/transactions
+     * Submits a transaction. Customers are only allowed to act on their own accounts.
+     */
     @PostMapping
     public ResponseEntity<TransactionResult> process(
             @Valid @RequestBody TransactionRequest request,
             @RequestAttribute(AuthInterceptor.AUTH_USER_ATTR) AuthUser user) {
+
+        // Customers cannot transact on accounts they don't own
         if (user.role() == UserRole.CUSTOMER) {
             enforceCustomerOwnership(request, user);
         }
+
         TransactionResult result = bankingService.processTransaction(request);
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * Checks that a CUSTOMER is only operating on their own account.
+     * - For DEPOSIT: checks the destination account.
+     * - For WITHDRAWAL/TRANSFER: checks the source account.
+     * If the account doesn't exist yet, we let BankingService handle the 404 uniformly.
+     */
     private void enforceCustomerOwnership(TransactionRequest request, AuthUser user) {
         String ownedAccountId = request.type() == TransactionType.DEPOSIT
                 ? request.destinationAccountId()
@@ -60,6 +80,11 @@ public class TransactionController {
         }
     }
 
+    /**
+     * GET /api/transactions/recent?limit=50
+     * Returns the most recent ledger entries. Limit is clamped between 1 and 200.
+     * Admin only (enforced by AuthInterceptor).
+     */
     @GetMapping("/recent")
     public ResponseEntity<List<BankTransaction>> getRecent(
             @RequestParam(defaultValue = "50") int limit) {
@@ -68,6 +93,10 @@ public class TransactionController {
                 transactionRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, clamped)));
     }
 
+    /**
+     * GET /api/transactions/failures?limit=50
+     * Returns the most recent failed transaction records. Admin only.
+     */
     @GetMapping("/failures")
     public ResponseEntity<List<FailedTransaction>> getFailures(
             @RequestParam(defaultValue = "50") int limit) {

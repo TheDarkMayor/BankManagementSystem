@@ -19,6 +19,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
+/**
+ * REST controller for account-related endpoints.
+ *
+ * - ADMIN users can see all accounts.
+ * - CUSTOMER users can only see their own accounts.
+ */
 @RestController
 @RequestMapping("/api/accounts")
 @RequiredArgsConstructor
@@ -27,15 +33,22 @@ public class AccountController {
     private final AccountRepository accountRepository;
     private final BankTransactionRepository transactionRepository;
 
+    /**
+     * GET /api/accounts
+     * Returns a list of accounts. Admins get all accounts; customers get only their own.
+     * An optional ?status=ACTIVE/INACTIVE/CLOSED filter can be applied.
+     */
     @GetMapping
     public ResponseEntity<List<AccountSummary>> listAccounts(
             @RequestParam(required = false) AccountStatus status,
             @RequestAttribute(AuthInterceptor.AUTH_USER_ATTR) AuthUser user) {
 
+        // Load accounts based on the caller's role
         List<Account> source = user.role() == UserRole.ADMIN
                 ? accountRepository.findAllWithCustomer()
                 : accountRepository.findByCustomerIdWithCustomer(user.customerId());
 
+        // Apply optional status filter and convert to lightweight summary DTOs
         List<AccountSummary> accounts = source.stream()
                 .filter(a -> status == null || a.getStatus() == status)
                 .map(AccountSummary::from)
@@ -43,19 +56,27 @@ public class AccountController {
         return ResponseEntity.ok(accounts);
     }
 
+    /**
+     * GET /api/accounts/{accountId}
+     * Returns full account details plus the 50 most recent transactions.
+     * Customers are blocked from viewing accounts they don't own (403 Forbidden).
+     */
     @GetMapping("/{accountId}")
     public ResponseEntity<AccountDetailResponse> getAccount(
             @PathVariable String accountId,
             @RequestAttribute(AuthInterceptor.AUTH_USER_ATTR) AuthUser user) {
+
         Account account = accountRepository.findByIdWithCustomer(accountId)
                 .orElseThrow(() -> new AccountNotFoundException(accountId));
 
+        // Customers can only view their own accounts
         if (user.role() == UserRole.CUSTOMER
                 && !account.getCustomer().getCustomerId().equals(user.customerId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "You do not have access to this account");
         }
 
+        // Fetch the 50 most recent transactions for this account (as source or destination)
         List<BankTransaction> history = transactionRepository
                 .findBySourceAccountIdOrDestinationAccountIdOrderByCreatedAtDesc(accountId, accountId)
                 .stream()
