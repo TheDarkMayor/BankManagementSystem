@@ -85,12 +85,17 @@ body {
 }
 
 .sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
   width: 230px;
   background: var(--panel);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   padding: 20px 14px;
+  overflow-y: auto;
 }
 
 .brand {
@@ -191,6 +196,7 @@ body {
 
 .main {
   flex: 1;
+  margin-left: 230px;
   padding: 24px 28px;
   overflow-x: hidden;
   max-width: 1280px;
@@ -273,6 +279,7 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   gap: 16px;
+  align-items: start;
 }
 
 .card-header {
@@ -478,10 +485,29 @@ tbody tr:hover {
 }
 
 .result-box {
-  padding: 12px;
+  padding: 14px;
   border-radius: 6px;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.result-label {
+  color: var(--muted);
 }
 
 .result-ok {
@@ -530,4 +556,25 @@ tbody tr:hover {
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pagination-info {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pagination-actions {
+  display: flex;
+  gap: 8px;
 }

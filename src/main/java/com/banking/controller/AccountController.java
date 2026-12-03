@@ -3,6 +3,7 @@ package com.banking.controller;
 import com.banking.dto.AccountDetailResponse;
 import com.banking.dto.AccountSummary;
 import com.banking.dto.AuthUser;
+import com.banking.dto.PagedResponse;
 import com.banking.entity.Account;
 import com.banking.entity.BankTransaction;
 import com.banking.enums.AccountStatus;
@@ -12,6 +13,9 @@ import com.banking.repository.AccountRepository;
 import com.banking.repository.BankTransactionRepository;
 import com.banking.security.AuthInterceptor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -57,10 +61,48 @@ public class AccountController {
     }
 
     /**
+     * GET /api/accounts/search
+     * Server-side paginated search for accounts by ID or customer name, with optional status filter.
+     */
+    @GetMapping("/search")
+    public ResponseEntity<PagedResponse<AccountSummary>> searchAccounts(
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(required = false) AccountStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestAttribute(AuthInterceptor.AUTH_USER_ATTR) AuthUser user) {
+
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 100));
+        Pageable pageable = PageRequest.of(safePage, safeSize);
+        String pattern = q.isBlank() ? "%" : "%" + q.trim().toLowerCase() + "%";
+
+        Page<AccountSummary> result;
+        if (user.role() == UserRole.ADMIN) {
+            result = (status == null)
+                    ? accountRepository.searchAll(pattern, pageable)
+                    : accountRepository.searchAllByStatus(status, pattern, pageable);
+        } else {
+            result = (status == null)
+                    ? accountRepository.searchByCustomer(user.customerId(), pattern, pageable)
+                    : accountRepository.searchByCustomerAndStatus(user.customerId(), status, pattern, pageable);
+        }
+
+        return ResponseEntity.ok(new PagedResponse<>(
+                result.getContent(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages()
+        ));
+    }
+
+    /**
      * GET /api/accounts/{accountId}
      * Returns full account details plus the 50 most recent transactions.
      * Customers are blocked from viewing accounts they don't own (403 Forbidden).
      */
+
     @GetMapping("/{accountId}")
     public ResponseEntity<AccountDetailResponse> getAccount(
             @PathVariable String accountId,

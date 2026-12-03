@@ -1,8 +1,11 @@
 package com.banking.repository;
 
+import com.banking.dto.AccountSummary;
 import com.banking.entity.Account;
 import com.banking.enums.AccountStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -39,4 +42,63 @@ public interface AccountRepository extends JpaRepository<Account, String> {
     BigDecimal sumTotalBalance();
 
     long countByStatus(AccountStatus status);
+
+    // Paginated search across all accounts (uses constructor projection so SQL LIMIT/OFFSET applies)
+    @Query("""
+            SELECT new com.banking.dto.AccountSummary(
+                a.accountId, c.customerId, c.fullName, a.balance, a.currency, a.status, a.updatedAt
+            )
+            FROM Account a
+            JOIN a.customer c
+            WHERE LOWER(a.accountId) LIKE :pattern OR LOWER(c.fullName) LIKE :pattern
+            ORDER BY a.accountId ASC
+            """)
+    Page<AccountSummary> searchAll(@Param("pattern") String pattern, Pageable pageable);
+
+    @Query("""
+            SELECT new com.banking.dto.AccountSummary(
+                a.accountId, c.customerId, c.fullName, a.balance, a.currency, a.status, a.updatedAt
+            )
+            FROM Account a
+            JOIN a.customer c
+            WHERE a.status = :status
+              AND (LOWER(a.accountId) LIKE :pattern OR LOWER(c.fullName) LIKE :pattern)
+            ORDER BY a.accountId ASC
+            """)
+    Page<AccountSummary> searchAllByStatus(
+            @Param("status") AccountStatus status,
+            @Param("pattern") String pattern,
+            Pageable pageable);
+
+    @Query("""
+            SELECT new com.banking.dto.AccountSummary(
+                a.accountId, c.customerId, c.fullName, a.balance, a.currency, a.status, a.updatedAt
+            )
+            FROM Account a
+            JOIN a.customer c
+            WHERE c.customerId = :customerId
+              AND (LOWER(a.accountId) LIKE :pattern OR LOWER(c.fullName) LIKE :pattern)
+            ORDER BY a.accountId ASC
+            """)
+    Page<AccountSummary> searchByCustomer(
+            @Param("customerId") Long customerId,
+            @Param("pattern") String pattern,
+            Pageable pageable);
+
+    @Query("""
+            SELECT new com.banking.dto.AccountSummary(
+                a.accountId, c.customerId, c.fullName, a.balance, a.currency, a.status, a.updatedAt
+            )
+            FROM Account a
+            JOIN a.customer c
+            WHERE c.customerId = :customerId
+              AND a.status = :status
+              AND (LOWER(a.accountId) LIKE :pattern OR LOWER(c.fullName) LIKE :pattern)
+            ORDER BY a.accountId ASC
+            """)
+    Page<AccountSummary> searchByCustomerAndStatus(
+            @Param("customerId") Long customerId,
+            @Param("status") AccountStatus status,
+            @Param("pattern") String pattern,
+            Pageable pageable);
 }

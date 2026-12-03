@@ -83,25 +83,36 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
           {type !== "DEPOSIT" && (
             <div className="form-group">
               <label htmlFor="sourceAcc">Source Account</label>
-              <select
-                id="sourceAcc"
-                value={sourceAccountId}
-                onChange={(e) => setSourceAccountId(e.target.value)}
-                required
-              >
-                {accounts.map((a) => (
-                  <option key={a.accountId} value={a.accountId}>
-                    {a.accountId} — {a.customerName} ({formatINR(a.balance)}, {a.status})
-                  </option>
-                ))}
-              </select>
+              {isCustomer ? (
+                <select
+                  id="sourceAcc"
+                  value={sourceAccountId}
+                  onChange={(e) => setSourceAccountId(e.target.value)}
+                  required
+                >
+                  {accounts.map((a) => (
+                    <option key={a.accountId} value={a.accountId}>
+                      {a.accountId} — {a.customerName} ({formatINR(a.balance)}, {a.status})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id="sourceAcc"
+                  type="text"
+                  placeholder="Enter source Account ID (e.g. BENCH-00001)"
+                  value={sourceAccountId}
+                  onChange={(e) => setSourceAccountId(e.target.value)}
+                  required
+                />
+              )}
             </div>
           )}
 
           {type !== "WITHDRAWAL" && (
             <div className="form-group">
               <label htmlFor="destAcc">Destination Account</label>
-              {isCustomer && type === "TRANSFER" ? (
+              {!isCustomer || type === "TRANSFER" ? (
                 <input
                   id="destAcc"
                   type="text"
@@ -159,55 +170,74 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
             <strong>
               HTTP {result.status} — {result.data.status}
             </strong>
-            <br />
-            {result.submitted.type === "TRANSFER" && (
-              <>
-                Sent <strong>{formatINR(result.submitted.amount)}</strong> from{" "}
-                <span className="mono">{result.submitted.sourceAccountId}</span> to{" "}
-                <span className="mono">{result.submitted.destinationAccountId}</span>
-                <br />
-              </>
-            )}
-            {result.submitted.type === "DEPOSIT" && (
-              <>
-                Deposited <strong>{formatINR(result.submitted.amount)}</strong> into{" "}
-                <span className="mono">{result.submitted.destinationAccountId}</span>
-                <br />
-              </>
-            )}
-            {result.submitted.type === "WITHDRAWAL" && (
-              <>
-                Withdrew <strong>{formatINR(result.submitted.amount)}</strong> from{" "}
-                <span className="mono">{result.submitted.sourceAccountId}</span>
-                <br />
-              </>
-            )}
-            Message: {result.data.message}
-            <br />
-            Duration: {result.data.durationMs} ms
+            <div className="result-rows">
+              {result.submitted.type === "TRANSFER" && (
+                <div className="result-row">
+                  <span className="result-label">Summary</span>
+                  <span>
+                    Sent <strong>{formatINR(result.submitted.amount)}</strong> from{" "}
+                    <span className="mono">{result.submitted.sourceAccountId}</span> to{" "}
+                    <span className="mono">{result.submitted.destinationAccountId}</span>
+                  </span>
+                </div>
+              )}
+              {result.submitted.type === "DEPOSIT" && (
+                <div className="result-row">
+                  <span className="result-label">Summary</span>
+                  <span>
+                    Deposited <strong>{formatINR(result.submitted.amount)}</strong> into{" "}
+                    <span className="mono">{result.submitted.destinationAccountId}</span>
+                  </span>
+                </div>
+              )}
+              {result.submitted.type === "WITHDRAWAL" && (
+                <div className="result-row">
+                  <span className="result-label">Summary</span>
+                  <span>
+                    Withdrew <strong>{formatINR(result.submitted.amount)}</strong> from{" "}
+                    <span className="mono">{result.submitted.sourceAccountId}</span>
+                  </span>
+                </div>
+              )}
+              <div className="result-row">
+                <span className="result-label">Message</span>
+                <span>{result.data.message}</span>
+              </div>
+              <div className="result-row">
+                <span className="result-label">Duration</span>
+                <span>{result.data.durationMs} ms</span>
+              </div>
+            </div>
           </div>
         ) : (
           <div className="result-box result-err">
             <strong>
               HTTP {result.status} — {result.error}
             </strong>
-            <br />
-            Attempted: {result.submitted.type} of{" "}
-            <strong>{formatINR(result.submitted.amount)}</strong>
-            {result.submitted.sourceAccountId && (
-              <>
-                {" "}
-                from <span className="mono">{result.submitted.sourceAccountId}</span>
-              </>
-            )}
-            {result.submitted.destinationAccountId && (
-              <>
-                {" "}
-                to <span className="mono">{result.submitted.destinationAccountId}</span>
-              </>
-            )}
-            <br />
-            Message: {result.message}
+            <div className="result-rows">
+              <div className="result-row">
+                <span className="result-label">Attempted</span>
+                <span>
+                  {result.submitted.type} of <strong>{formatINR(result.submitted.amount)}</strong>
+                  {result.submitted.sourceAccountId && (
+                    <>
+                      {" "}
+                      from <span className="mono">{result.submitted.sourceAccountId}</span>
+                    </>
+                  )}
+                  {result.submitted.destinationAccountId && (
+                    <>
+                      {" "}
+                      to <span className="mono">{result.submitted.destinationAccountId}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="result-row">
+                <span className="result-label">Message</span>
+                <span>{result.message}</span>
+              </div>
+            </div>
           </div>
         )}
       </div>

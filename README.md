@@ -150,12 +150,12 @@ erDiagram
 
 Workload: 50,000 pre-generated transactions per run (50% `TRANSFER`, 30% `WITHDRAWAL`, 20% `DEPOSIT`, ~2% duplicate IDs, ~2% invalid accounts) across 200 active accounts (`--spring.profiles.active=benchmark`, HikariCP `maximum-pool-size: 10`).
 
-| Threads | Total | Success | Failed | Baseline Time | Optimized Time | Optimized TPS | `p95(ms)` |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1** | 50,000 | 48,086 | 1,914 | 1,547,184 ms | 388,907 ms (~6.5 min) | 128.57 | 11 ms |
-| **5** | 50,000 | 48,086 | 1,914 | 473,102 ms | 129,891 ms (~2.2 min) | 384.94 | 24 ms |
-| **10** | 50,000 | 48,086 | 1,914 | 422,837 ms | 145,569 ms (~2.4 min) | 343.48 | 60 ms |
-| **20** | 50,000 | 48,086 | 1,914 | 356,895 ms | 115,810 ms (~1.9 min) | 431.74 | 127 ms |
+| Threads | Total | Success | Failed | Total Time (`Elapsed(ms)`) | Throughput (`TPS`) | `p95(ms)` |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | 50,000 | 48,086 | 1,914 | 413,153 ms (~6.9 min) | 121.02 | 13 ms |
+| **5** | 50,000 | 48,086 | 1,914 | 102,932 ms (~1.7 min) | 485.76 | 17 ms |
+| **10** | 50,000 | 48,086 | 1,914 | 85,950 ms (~1.4 min) | 581.73 | 32 ms |
+| **20** | 50,000 | 48,086 | 1,914 | 85,924 ms (~1.4 min) | 581.91 | 90 ms |
 
 ---
 

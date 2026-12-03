@@ -14,15 +14,13 @@ export default function App() {
   const [recent, setRecent] = useState([]);
   const [failures, setFailures] = useState([]);
   const [lastUpdated, setLastUpdated] = useState("");
+  const [refreshTick, setRefreshTick] = useState(0);
 
   const isAdmin = user?.role === "ADMIN";
 
   const refreshData = useCallback(async () => {
     if (!user) return;
     try {
-      const accountList = await apiRequest("/api/accounts");
-      setAccounts(accountList);
-
       if (user.role === "ADMIN") {
         const [sum, rec, fail] = await Promise.all([
           apiRequest("/api/dashboard/summary"),
@@ -32,7 +30,11 @@ export default function App() {
         setSummary(sum);
         setRecent(rec);
         setFailures(fail);
+      } else {
+        const accountList = await apiRequest("/api/accounts");
+        setAccounts(accountList);
       }
+      setRefreshTick((t) => t + 1);
       setLastUpdated(new Date().toLocaleTimeString());
     } catch {
       // handled by apiRequest on 401
@@ -133,7 +135,7 @@ export default function App() {
         {view === "transact" && (
           <TransactionForm accounts={accounts} user={user} onSuccess={refreshData} />
         )}
-        {view === "accounts" && <AccountsView accounts={accounts} isAdmin={isAdmin} />}
+        {view === "accounts" && <AccountsView isAdmin={isAdmin} refreshTick={refreshTick} />}
         {view === "ledger" && isAdmin && <LedgerView recent={recent} failures={failures} />}
       </main>
     </div>

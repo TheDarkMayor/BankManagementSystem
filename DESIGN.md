@@ -78,15 +78,15 @@ flowchart TD
 
 ## 4. Performance Analysis (50,000-Transaction Benchmark)
 
-| Threads | Baseline Time | Optimized Time | Optimized TPS | `p95(ms)` |
-| :---: | :---: | :---: | :---: | :---: |
-| 1 | 1,547,184 ms | 388,907 ms (~6.5 min) | 128.57 | 11 ms |
-| 5 | 473,102 ms | 129,891 ms (~2.2 min) | 384.94 | 24 ms |
-| 10 | 422,837 ms | 145,569 ms (~2.4 min) | 343.48 | 60 ms |
-| 20 | 356,895 ms | 115,810 ms (~1.9 min) | 431.74 | 127 ms |
+| Threads | Total | Success | Failed | Total Time (`Elapsed(ms)`) | Throughput (`TPS`) | `p95(ms)` |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | 50,000 | 48,086 | 1,914 | 413,153 ms (~6.9 min) | 121.02 | 13 ms |
+| 5 | 50,000 | 48,086 | 1,914 | 102,932 ms (~1.7 min) | 485.76 | 17 ms |
+| 10 | 50,000 | 48,086 | 1,914 | 85,950 ms (~1.4 min) | 581.73 | 32 ms |
+| 20 | 50,000 | 48,086 | 1,914 | 85,924 ms (~1.4 min) | 581.91 | 90 ms |
 
-- **1 → 5 threads (3.0× speedup)**: Concurrent threads overlap Windows↔Docker WSL2 network I/O waits.
-- **10 → 20 threads**: With `maximum-pool-size: 10`, 20 queued threads keep all 10 DB connections continuously saturated (`343.48 → 431.74 TPS`) while `p95` latency rises (`60 ms → 127 ms`) due to pool queueing and row-lock contention across 200 accounts.
+- **1 → 5 → 10 threads (4.81× speedup)**: Concurrent threads overlap Windows↔Docker WSL2 network I/O waits.
+- **10 → 20 threads (plateau at ~582 TPS)**: With `maximum-pool-size: 10`, 10 threads fully saturate the 10-connection pool (`581.73 TPS`); 20 threads produce identical throughput (`581.91 TPS`) while `p95` rises nearly 3× (`32 ms → 90 ms`) due to pool queueing and row-lock contention across 200 accounts.
 
 For full `EXPLAIN ANALYZE` query plans (including the Query 5 `OR` → `UNION ALL` optimization from **96.932 ms → 12.929 ms**) and detailed before/after benchmark breakdowns, see [performance_analysis.md](performance_analysis.md).
 
