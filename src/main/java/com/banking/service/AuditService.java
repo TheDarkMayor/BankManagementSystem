@@ -4,6 +4,8 @@ import com.banking.dto.TransactionRequest;
 import com.banking.enums.TransactionStatus;
 import com.banking.exception.AccountNotFoundException;
 import com.banking.exception.BankingException;
+import com.banking.exception.DuplicateTransactionException;
+import com.banking.exception.InvalidTransactionException;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -75,11 +77,12 @@ public class AuditService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordFailure(TransactionRequest request,
                               BankingException ex, long durationMs) {
-        // On PostgreSQL, bank_transaction has FK constraints to account(account_id) and
-        // chk_txn_account_logic requires non-null account IDs, so nonexistent accounts
-        // cannot be inserted into bank_transaction without triggering an FK error.
-        if (isPostgres && ex instanceof AccountNotFoundException) {
-            log.debug("Skipping ledger failure insert for nonexistent account txId={}", request.transactionId());
+        // On PostgreSQL, bank_transaction enforces FK constraints to account(account_id),
+        // chk_txn_account_logic (source <> destination), and chk_txn_amount (amount > 0),
+        // so nonexistent accounts or invalid/self-transfer payloads cannot be inserted.
+        if (isPostgres && (ex instanceof AccountNotFoundException || ex instanceof InvalidTransactionException)) {
+            log.debug("Skipping ledger failure insert for txId={} category={}",
+                    request.transactionId(), ex.getCategory());
             return;
         }
 
@@ -87,18 +90,22 @@ public class AuditService {
         String channel = request.channel() != null ? request.channel() : "SYSTEM";
         Timestamp now = Timestamp.valueOf(LocalDateTime.now());
 
-        if (isPostgres) {
-            jdbcTemplate.update(SQL_INSERT_FAILED_TXN_PG,
-                    txId, request.type().name(), request.sourceAccountId(),
-                    request.destinationAccountId(), request.amount(),
-                    TransactionStatus.FAILED.name(), channel, now);
-        } else {
-            Integer existing = jdbcTemplate.queryForObject(SQL_EXISTS_TXN, Integer.class, txId);
-            if (existing == null || existing == 0) {
-                jdbcTemplate.update(SQL_INSERT_TXN,
+        // For DuplicateTransactionException, the parent bank_transaction row already exists,
+        // so we skip inserting into bank_transaction and record directly into failed_transaction & audit.
+        if (!(ex instanceof DuplicateTransactionException)) {
+            if (isPostgres) {
+                jdbcTemplate.update(SQL_INSERT_FAILED_TXN_PG,
                         txId, request.type().name(), request.sourceAccountId(),
                         request.destinationAccountId(), request.amount(),
                         TransactionStatus.FAILED.name(), channel, now);
+            } else {
+                Integer existing = jdbcTemplate.queryForObject(SQL_EXISTS_TXN, Integer.class, txId);
+                if (existing == null || existing == 0) {
+                    jdbcTemplate.update(SQL_INSERT_TXN,
+                            txId, request.type().name(), request.sourceAccountId(),
+                            request.destinationAccountId(), request.amount(),
+                            TransactionStatus.FAILED.name(), channel, now);
+                }
             }
         }
 

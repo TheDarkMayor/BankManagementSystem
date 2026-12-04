@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { apiRequest, saveAuth } from "../api";
+import BankLogo from "./BankLogo";
 
 export default function LoginPage({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -41,9 +42,9 @@ export default function LoginPage({ onLogin }) {
     <div className="login-page">
       <div className="login-card">
         <div className="login-brand">
-          <div className="brand-icon">₹</div>
+          <BankLogo size={40} />
           <div>
-            <h1 className="login-title">CoreBank Portal</h1>
+            <h1 className="login-title">Springwell Bank</h1>
             <p className="muted-text">Sign in as Admin or Customer</p>
           </div>
         </div>

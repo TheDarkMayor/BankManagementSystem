@@ -41,7 +41,7 @@ public class AuthService {
     @Value("${banking.auth.customer-password:customer123}")
     private String customerPassword;
 
-    @Value("${banking.auth.secret:corebank-dev-hmac-secret-2026-change-in-prod}")
+    @Value("${banking.auth.secret:springwell-bank-dev-hmac-secret-2026-change-in-prod}")
     private String tokenSecret;
 
     private record TokenPayload(String username, UserRole role, Long customerId, String fullName, long exp) {}

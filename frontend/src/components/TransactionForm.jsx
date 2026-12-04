@@ -57,6 +57,7 @@ export default function TransactionForm({ accounts, user, onSuccess }) {
         message: err.message,
         submitted: payload
       });
+      await onSuccess();
     } finally {
       setTxId(crypto.randomUUID());
       setSubmitting(false);

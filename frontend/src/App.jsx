@@ -5,6 +5,7 @@ import OverviewView from "./components/OverviewView";
 import TransactionForm from "./components/TransactionForm";
 import AccountsView from "./components/AccountsView";
 import LedgerView from "./components/LedgerView";
+import BankLogo from "./components/BankLogo";
 
 export default function App() {
   const [user, setUser] = useState(() => getSavedAuth()?.user || null);
@@ -52,8 +53,8 @@ export default function App() {
     function handleUnauthorized() {
       setUser(null);
     }
-    window.addEventListener("corebank:unauthorized", handleUnauthorized);
-    return () => window.removeEventListener("corebank:unauthorized", handleUnauthorized);
+    window.addEventListener("springwell:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("springwell:unauthorized", handleUnauthorized);
   }, []);
 
   function handleLogout() {
@@ -87,9 +88,9 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-icon">₹</div>
+          <BankLogo size={36} />
           <div>
-            <div className="brand-title">CoreBank</div>
+            <div className="brand-title">Springwell Bank</div>
             <div className="brand-sub">{isAdmin ? "Admin Console" : "Customer Portal"}</div>
           </div>
         </div>
@@ -99,7 +100,10 @@ export default function App() {
             <button
               key={item.id}
               className={`nav-item ${view === item.id ? "active" : ""}`}
-              onClick={() => setView(item.id)}
+              onClick={() => {
+                setView(item.id);
+                refreshData();
+              }}
             >
               {item.label}
             </button>

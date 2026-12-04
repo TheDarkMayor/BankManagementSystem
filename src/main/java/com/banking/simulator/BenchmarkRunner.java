@@ -65,7 +65,7 @@ public class BenchmarkRunner {
     ) {}
 
     /**
-     * Runs the supplied transactions concurrently using {@code threadCount} worker threads.
+     * Runs the supplied transactions concurrently using {@code threadCount} worker threads. Thread Executor
      */
     public BenchmarkResult runBenchmark(List<TransactionRequest> transactions, int threadCount) {
         if (transactions == null || transactions.isEmpty()) {

@@ -121,65 +121,58 @@ Over 50,000 transactions, floating-point errors accumulate. You'd end up with ac
 
 ```mermaid
 erDiagram
-    CUSTOMER ||--o{ ACCOUNT : "owns (1 to N)"
-    ACCOUNT ||--o{ BANK_TRANSACTION : "is source of (1 to N)"
-    ACCOUNT ||--o{ BANK_TRANSACTION : "is destination of (1 to N)"
-    BANK_TRANSACTION ||--o| TRANSACTION_AUDIT : "has audit record (1 to 0..1)"
-    BANK_TRANSACTION ||--o| FAILED_TRANSACTION : "has failure record (1 to 0..1)"
+    CUSTOMER ||--o{ ACCOUNT : owns
+    ACCOUNT ||--o{ BANK_TRANSACTION : "source_account_id"
+    ACCOUNT ||--o{ BANK_TRANSACTION : "destination_account_id"
+    BANK_TRANSACTION ||--o{ TRANSACTION_AUDIT : logs
+    BANK_TRANSACTION ||--o{ FAILED_TRANSACTION : records
 
     CUSTOMER {
-        BIGSERIAL customer_id PK "Auto-generated surrogate key"
-        VARCHAR national_id UK "Aadhaar or PAN"
-        VARCHAR full_name "NOT NULL"
-        VARCHAR email "Optional"
-        VARCHAR phone "Optional"
-        TIMESTAMP created_at "DEFAULT CURRENT_TIMESTAMP"
+        BIGSERIAL customer_id PK
+        VARCHAR national_id UK
+        VARCHAR full_name
+        VARCHAR email
+        VARCHAR phone
     }
 
     ACCOUNT {
-        VARCHAR account_id PK "Business key e.g. ACC-00001"
-        BIGINT customer_id FK "References customer"
-        DECIMAL balance "CHECK >= 0"
-        VARCHAR currency "DEFAULT INR"
-        VARCHAR status "CHECK IN ACTIVE INACTIVE CLOSED"
-        BIGINT version "Optimistic lock counter"
-        TIMESTAMP created_at "Immutable"
-        TIMESTAMP updated_at "Updated on every mutation"
+        VARCHAR account_id PK
+        BIGINT customer_id FK
+        DECIMAL balance
+        VARCHAR currency
+        VARCHAR status
+        BIGINT version
     }
 
     BANK_TRANSACTION {
-        VARCHAR transaction_id PK "Client-supplied UUID"
-        VARCHAR type "CHECK IN DEPOSIT WITHDRAWAL TRANSFER"
-        VARCHAR source_account_id FK "NULL for deposits"
-        VARCHAR destination_account_id FK "NULL for withdrawals"
-        DECIMAL amount "CHECK > 0"
-        VARCHAR status "CHECK IN SUCCESS FAILED REJECTED"
-        VARCHAR channel "ATM INTERNET MOBILE BRANCH SYSTEM"
-        TIMESTAMP created_at "DEFAULT CURRENT_TIMESTAMP"
+        VARCHAR transaction_id PK
+        VARCHAR type
+        VARCHAR source_account_id FK
+        VARCHAR destination_account_id FK
+        DECIMAL amount
+        VARCHAR status
+        VARCHAR channel
     }
 
     TRANSACTION_AUDIT {
-        BIGSERIAL audit_id PK "Auto-generated"
-        VARCHAR transaction_id FK "Links to the transaction"
-        VARCHAR thread_name "Which worker thread processed this"
-        BIGINT duration_ms "End-to-end processing time"
-        VARCHAR execution_status "SUCCESS or FAILED"
-        TIMESTAMP created_at "DEFAULT CURRENT_TIMESTAMP"
+        BIGSERIAL audit_id PK
+        VARCHAR transaction_id FK
+        VARCHAR thread_name
+        BIGINT duration_ms
+        VARCHAR execution_status
     }
 
     FAILED_TRANSACTION {
-        BIGSERIAL failure_id PK "Auto-generated"
-        VARCHAR transaction_id FK "Links to the transaction"
-        VARCHAR error_category "Enumerated error type"
-        TEXT failure_reason "Human-readable detail"
-        TIMESTAMP failed_at "DEFAULT CURRENT_TIMESTAMP"
+        BIGSERIAL failure_id PK
+        VARCHAR transaction_id FK
+        VARCHAR error_category
+        TEXT failure_reason
     }
 ```
 
 ### Reading the Diagram
 
-- `||--o{` means "one to many" — one customer has zero or more accounts.
-- `||--o|` means "one to zero-or-one" — a transaction may or may not have a failure record (only failed transactions do).
+- `||--o{` means "one to many" — e.g., one customer has zero or more accounts, and a transaction can have zero or more audit/failure records (such as retries).
 - `PK` = Primary Key, `FK` = Foreign Key, `UK` = Unique Key.
 
 ---

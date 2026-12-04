@@ -65,6 +65,9 @@ class IdempotencyTest extends BaseIntegrationTest {
         Account account = accountRepository.findById(ACCOUNT_ID).orElseThrow();
         assertThat(account.getBalance())
                 .isEqualByComparingTo(new BigDecimal("11000.00"));
+
+        // Duplicate failure must be recorded for the UI/admin failure logs
+        assertThat(failedTxnRepository.count()).isEqualTo(1L);
     }
 
     @Test

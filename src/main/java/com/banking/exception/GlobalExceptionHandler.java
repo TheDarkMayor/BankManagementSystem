@@ -69,7 +69,14 @@ public class GlobalExceptionHandler {
                     "message", "Transaction already processed (DB constraint)"
             ));
         }
-        log.error("Data integrity violation: {}", ex.getMostSpecificCause().getClass().getSimpleName());
+        Throwable root = ex.getMostSpecificCause();
+        String sqlState = (root instanceof java.sql.SQLException sqlEx) ? sqlEx.getSQLState() : "N/A";
+        String constraint = (root instanceof org.postgresql.util.PSQLException psqlEx
+                && psqlEx.getServerErrorMessage() != null)
+                ? psqlEx.getServerErrorMessage().getConstraint()
+                : "N/A";
+        log.error("Data integrity violation: {} (sqlState={}, constraint={})",
+                root.getClass().getSimpleName(), sqlState, constraint);
         return ResponseEntity.status(409).body(Map.of(
                 "error", "DATA_INTEGRITY_VIOLATION",
                 "message", "A data constraint was violated"

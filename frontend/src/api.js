@@ -1,5 +1,5 @@
-const TOKEN_KEY = "corebank_token";
-const USER_KEY = "corebank_user";
+const TOKEN_KEY = "springwell_token";
+const USER_KEY = "springwell_user";
 
 export function getSavedAuth() {
   const token = localStorage.getItem(TOKEN_KEY);
@@ -43,7 +43,7 @@ export async function apiRequest(path, options = {}) {
 
   if (res.status === 401 && !path.startsWith("/api/auth/login")) {
     clearAuth();
-    window.dispatchEvent(new Event("corebank:unauthorized"));
+    window.dispatchEvent(new Event("springwell:unauthorized"));
   }
 
   if (!res.ok) {
