@@ -107,6 +107,34 @@ class ControllerIntegrationTest extends BaseIntegrationTest {
                         .content(txBody))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("DUPLICATE_TRANSACTION"));
+
+        // Admin can access all 5 SQL report endpoints
+        mockMvc.perform(get("/api/reports/top-accounts")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].accountId").value("UI-ACC-001"));
+
+        mockMvc.perform(get("/api/reports/failures-by-reason")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].errorCategory").value("DUPLICATE_TRANSACTION"));
+
+        mockMvc.perform(get("/api/reports/daily-by-type")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].transactionType").value("DEPOSIT"));
+
+        mockMvc.perform(get("/api/reports/accounts-above-n?minTransactions=0")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].accountId").value("UI-ACC-001"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        mockMvc.perform(get("/api/reports/customer-history?customerId=" + acc1.getCustomer().getCustomerId())
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].transactionId").value("UI-TX-ADMIN-001"))
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test
@@ -121,6 +149,10 @@ class ControllerIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/transactions/recent")
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/reports/top-accounts")
                         .header("Authorization", "Bearer " + customerToken))
                 .andExpect(status().isForbidden());
 

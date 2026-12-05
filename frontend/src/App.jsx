@@ -5,6 +5,7 @@ import OverviewView from "./components/OverviewView";
 import TransactionForm from "./components/TransactionForm";
 import AccountsView from "./components/AccountsView";
 import LedgerView from "./components/LedgerView";
+import StatsView from "./components/StatsView";
 import BankLogo from "./components/BankLogo";
 
 export default function App() {
@@ -75,7 +76,8 @@ export default function App() {
         { id: "overview", label: "Overview" },
         { id: "transact", label: "Execute Transaction" },
         { id: "accounts", label: "All Accounts" },
-        { id: "ledger", label: "Ledger & Failures" }
+        { id: "ledger", label: "Ledger & Failures" },
+        { id: "stats", label: "Stats" }
       ]
     : [
         { id: "accounts", label: "My Accounts" },
@@ -141,6 +143,7 @@ export default function App() {
         )}
         {view === "accounts" && <AccountsView isAdmin={isAdmin} refreshTick={refreshTick} />}
         {view === "ledger" && isAdmin && <LedgerView recent={recent} failures={failures} />}
+        {view === "stats" && isAdmin && <StatsView refreshTick={refreshTick} />}
       </main>
     </div>
   );

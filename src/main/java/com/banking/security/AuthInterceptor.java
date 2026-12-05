@@ -61,6 +61,7 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     private boolean requiresAdmin(String path) {
         return path.startsWith("/api/dashboard")
+                || path.startsWith("/api/reports")
                 || path.equals("/api/transactions/recent")
                 || path.equals("/api/transactions/failures");
     }
