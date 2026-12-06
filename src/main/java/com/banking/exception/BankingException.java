@@ -4,7 +4,9 @@ import com.banking.enums.ErrorCategory;
 import lombok.Getter;
 
 // Base class for all business/domain exceptions thrown during transaction processing.
-// Each subclass carries an ErrorCategory so failures can be persisted and mapped to HTTP codes.
+// Every subclass carries an ErrorCategory so the failure can be:
+//   1. Saved to the failed_transaction table for auditing
+//   2. Mapped to a consistent HTTP error code by GlobalExceptionHandler
 @Getter
 public abstract class BankingException extends RuntimeException {
 

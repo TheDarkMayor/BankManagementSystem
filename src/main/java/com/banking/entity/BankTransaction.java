@@ -11,6 +11,14 @@ import org.springframework.data.domain.Persistable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+// Represents a single row in the "bank_transaction" ledger table.
+// Every deposit, withdrawal, or transfer creates one ledger entry with:
+//   - who sent/received the money (source/destination account)
+//   - how much was moved and in what currency
+//   - whether it succeeded or failed
+//   - when it was created
+// transactionId is supplied by the client (a UUID) so the same transaction
+// cannot be processed twice (idempotency).
 @Entity
 @Table(name = "bank_transaction")
 @Getter @Setter @NoArgsConstructor
