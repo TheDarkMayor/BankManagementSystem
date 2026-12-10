@@ -78,7 +78,7 @@ $login = Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/auth/logi
 
 ## Architecture
 
-![Bank Management System — Project Directory & Codebase Structure](docs/images/project-structure.jpg)
+![Bank Management System — Project Directory & Codebase Structure](docs/images/imArchitecture.png)
 
 ```mermaid
 flowchart LR

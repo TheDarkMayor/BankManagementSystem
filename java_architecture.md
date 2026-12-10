@@ -109,7 +109,7 @@ Generate via [start.spring.io](https://start.spring.io) with these coordinates:
 
 ## 2. Package Structure & Layered Architecture
 
-![Bank Management System — Project Directory & Codebase Structure](docs/images/project-structure.jpg)
+![Bank Management System — Project Directory & Codebase Structure](docs/images/imArchitecture.png)
 
 ```
 src/main/java/com/banking/
