@@ -81,20 +81,22 @@ export default function AccountsView({ isAdmin, refreshTick }) {
       <div className="card">
         <div className="card-header toolbar">
           <h2>{isAdmin ? "All Accounts" : "My Accounts"}</h2>
-          <div className="toolbar-controls">
-            <input
-              type="search"
-              placeholder="Search Account ID or Name..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <select value={statusFilter} onChange={handleStatusChange}>
-              <option value="">All Statuses</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="INACTIVE">INACTIVE</option>
-              <option value="CLOSED">CLOSED</option>
-            </select>
-          </div>
+          {isAdmin && (
+            <div className="toolbar-controls">
+              <input
+                type="search"
+                placeholder="Search Account ID or Name..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <select value={statusFilter} onChange={handleStatusChange}>
+                <option value="">All Statuses</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="table-wrap">
