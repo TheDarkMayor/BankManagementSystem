@@ -4,7 +4,7 @@ target/
 !**/src/test/**/target/
 .kotlin
 logs/
-*.log
+
 
 ### Frontend (React / Vite) ###
 node_modules/

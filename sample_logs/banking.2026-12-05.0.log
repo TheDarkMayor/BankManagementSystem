@@ -1,0 +1,73 @@
+2026-12-05 13:55:57,276 [HikariPool-1 housekeeper] [txId=] [] WARN  com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Thread starvation or clock leap detected (housekeeper delta=13h53m5s141ms919µs900ns).
+2026-12-05 14:54:04,617 [http-nio-8081-exec-7] [txId=] [] INFO  o.a.tomcat.util.http.parser.Cookie - A cookie header was received [g_state={"i_l":0,"i_ll":1788046014599,"i_e":{"enable_itp_optimization":24},"i_et":1788046014599,"i_b":"yI80nFETwON5/ORJ9b/MObPHfhv8Cu88/UpGmmGAW30"}] that contained an invalid cookie. That cookie will be ignored.
+ Note: further occurrences of this error will be logged at DEBUG level.
+2026-12-05 14:54:55,333 [http-nio-8081-exec-7] [txId=2e9b024f-53f3-4f6a-94f1-b31c04a1a9cd] [TRANSFER] WARN  com.banking.service.BankingService - Transaction failed: category=INSUFFICIENT_FUNDS (805ms)
+2026-12-05 14:54:55,339 [http-nio-8081-exec-7] [txId=] [] WARN  c.b.exception.GlobalExceptionHandler - Transaction rejected: category=INSUFFICIENT_FUNDS
+2026-12-05 14:58:38,561 [background-preinit] [txId=] [] INFO  o.h.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-12-05 14:58:38,880 [main] [txId=] [] INFO  com.banking.BankingApplication - Starting BankingApplication using Java 17.0.0.1 with PID 40380 (C:\Users\HP\IdeaProjects\BankManagementSystem\target\classes started by Vau in C:\Users\HP\IdeaProjects\BankManagementSystem)
+2026-12-05 14:58:38,884 [main] [txId=] [] INFO  com.banking.BankingApplication - No active profile set, falling back to 1 default profile: "default"
+2026-12-05 14:58:42,807 [main] [txId=] [] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-05 14:58:43,114 [main] [txId=] [] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 274 ms. Found 5 JPA repository interfaces.
+2026-12-05 14:58:46,726 [main] [txId=] [] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-12-05 14:58:46,838 [main] [txId=] [] INFO  o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-8081"]
+2026-12-05 14:58:46,895 [main] [txId=] [] INFO  o.a.catalina.core.StandardService - Starting service [Tomcat]
+2026-12-05 14:58:46,896 [main] [txId=] [] INFO  o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.31]
+2026-12-05 14:58:47,659 [main] [txId=] [] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-12-05 14:58:47,660 [main] [txId=] [] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 8251 ms
+2026-12-05 14:58:48,593 [main] [txId=] [] INFO  o.h.jpa.internal.util.LogHelper - HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-05 14:58:48,889 [main] [txId=] [] INFO  org.hibernate.Version - HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-12-05 14:58:49,057 [main] [txId=] [] INFO  o.h.c.i.RegionFactoryInitiator - HHH000026: Second-level cache disabled
+2026-12-05 14:58:50,763 [main] [txId=] [] INFO  o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-05 14:58:50,903 [main] [txId=] [] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Starting...
+2026-12-05 14:58:51,563 [main] [txId=] [] INFO  com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@7198ab9a
+2026-12-05 14:58:51,569 [main] [txId=] [] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Start completed.
+2026-12-05 14:58:52,019 [main] [txId=] [] WARN  org.hibernate.orm.deprecation - HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-12-05 14:58:57,080 [main] [txId=] [] INFO  o.h.e.t.j.p.i.JtaPlatformInitiator - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-05 14:58:57,092 [main] [txId=] [] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-05 14:58:59,175 [main] [txId=] [] INFO  o.s.d.j.r.query.QueryEnhancerFactory - Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-05 14:59:01,944 [main] [txId=] [] INFO  com.banking.service.BankingService - BankingService initialized PostgreSQL 1-round-trip PL/pgSQL path
+2026-12-05 14:59:02,159 [main] [txId=] [] INFO  o.s.b.a.w.s.WelcomePageHandlerMapping - Adding welcome page: class path resource [static/index.html]
+2026-12-05 14:59:03,000 [main] [txId=] [] INFO  o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-8081"]
+2026-12-05 14:59:03,085 [main] [txId=] [] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path '/'
+2026-12-05 14:59:03,121 [main] [txId=] [] INFO  com.banking.BankingApplication - Started BankingApplication in 26.928 seconds (process running for 28.711)
+2026-12-05 14:59:52,492 [http-nio-8081-exec-2] [txId=] [] INFO  o.a.tomcat.util.http.parser.Cookie - A cookie header was received [g_state={"i_l":0,"i_ll":1788046014599,"i_e":{"enable_itp_optimization":24},"i_et":1788046014599,"i_b":"yI80nFETwON5/ORJ9b/MObPHfhv8Cu88/UpGmmGAW30"}] that contained an invalid cookie. That cookie will be ignored.
+ Note: further occurrences of this error will be logged at DEBUG level.
+2026-12-05 14:59:52,533 [http-nio-8081-exec-1] [txId=] [] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-05 14:59:52,534 [http-nio-8081-exec-1] [txId=] [] INFO  o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-12-05 14:59:52,541 [http-nio-8081-exec-1] [txId=] [] INFO  o.s.web.servlet.DispatcherServlet - Completed initialization in 7 ms
+2026-12-05 15:16:00,971 [SpringApplicationShutdownHook] [txId=] [] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-12-05 15:16:00,978 [SpringApplicationShutdownHook] [txId=] [] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown initiated...
+2026-12-05 15:16:00,996 [SpringApplicationShutdownHook] [txId=] [] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown completed.
+2026-12-05 15:16:57,684 [background-preinit] [txId=] [] INFO  o.h.validator.internal.util.Version - HV000001: Hibernate Validator 8.0.1.Final
+2026-12-05 15:16:57,908 [main] [txId=] [] INFO  com.banking.BankingApplication - Starting BankingApplication using Java 17.0.0.1 with PID 35388 (C:\Users\HP\IdeaProjects\BankManagementSystem\target\classes started by Vau in C:\Users\HP\IdeaProjects\BankManagementSystem)
+2026-12-05 15:16:57,912 [main] [txId=] [] INFO  com.banking.BankingApplication - No active profile set, falling back to 1 default profile: "default"
+2026-12-05 15:17:00,771 [main] [txId=] [] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-05 15:17:01,095 [main] [txId=] [] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 291 ms. Found 5 JPA repository interfaces.
+2026-12-05 15:17:03,697 [main] [txId=] [] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat initialized with port 8081 (http)
+2026-12-05 15:17:03,794 [main] [txId=] [] INFO  o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-8081"]
+2026-12-05 15:17:03,842 [main] [txId=] [] INFO  o.a.catalina.core.StandardService - Starting service [Tomcat]
+2026-12-05 15:17:03,843 [main] [txId=] [] INFO  o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/10.1.31]
+2026-12-05 15:17:04,904 [main] [txId=] [] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+2026-12-05 15:17:04,905 [main] [txId=] [] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 6790 ms
+2026-12-05 15:17:06,027 [main] [txId=] [] INFO  o.h.jpa.internal.util.LogHelper - HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-05 15:17:06,441 [main] [txId=] [] INFO  org.hibernate.Version - HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-12-05 15:17:06,600 [main] [txId=] [] INFO  o.h.c.i.RegionFactoryInitiator - HHH000026: Second-level cache disabled
+2026-12-05 15:17:07,930 [main] [txId=] [] INFO  o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-05 15:17:08,071 [main] [txId=] [] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Starting...
+2026-12-05 15:17:08,732 [main] [txId=] [] INFO  com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@443af394
+2026-12-05 15:17:08,738 [main] [txId=] [] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Start completed.
+2026-12-05 15:17:08,913 [main] [txId=] [] WARN  org.hibernate.orm.deprecation - HHH90000025: PostgreSQLDialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-12-05 15:17:14,246 [main] [txId=] [] INFO  o.h.e.t.j.p.i.JtaPlatformInitiator - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-05 15:17:14,260 [main] [txId=] [] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-05 15:17:15,745 [main] [txId=] [] INFO  o.s.d.j.r.query.QueryEnhancerFactory - Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-05 15:17:18,878 [main] [txId=] [] INFO  com.banking.service.BankingService - BankingService initialized PostgreSQL 1-round-trip PL/pgSQL path
+2026-12-05 15:17:19,086 [main] [txId=] [] INFO  o.s.b.a.w.s.WelcomePageHandlerMapping - Adding welcome page: class path resource [static/index.html]
+2026-12-05 15:17:19,907 [main] [txId=] [] INFO  o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-8081"]
+2026-12-05 15:17:20,000 [main] [txId=] [] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat started on port 8081 (http) with context path '/'
+2026-12-05 15:17:20,034 [main] [txId=] [] INFO  com.banking.BankingApplication - Started BankingApplication in 25.676 seconds (process running for 27.175)
+2026-12-05 15:19:36,858 [http-nio-8081-exec-4] [txId=] [] INFO  o.a.tomcat.util.http.parser.Cookie - A cookie header was received [g_state={"i_l":0,"i_ll":1788046014599,"i_e":{"enable_itp_optimization":24},"i_et":1788046014599,"i_b":"yI80nFETwON5/ORJ9b/MObPHfhv8Cu88/UpGmmGAW30"}] that contained an invalid cookie. That cookie will be ignored.
+ Note: further occurrences of this error will be logged at DEBUG level.
+2026-12-05 15:19:36,882 [http-nio-8081-exec-3] [txId=] [] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-05 15:19:36,882 [http-nio-8081-exec-3] [txId=] [] INFO  o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-12-05 15:19:36,886 [http-nio-8081-exec-3] [txId=] [] INFO  o.s.web.servlet.DispatcherServlet - Completed initialization in 3 ms
+2026-12-05 15:54:14,333 [http-nio-8081-exec-8] [txId=2d62f0f5-5936-4c22-a6cb-767c970ef759] [WITHDRAWAL] INFO  com.banking.service.BankingService - Transaction completed in 551ms
