@@ -78,6 +78,8 @@ $login = Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/auth/logi
 
 ## Architecture
 
+![Bank Management System — Project Directory & Codebase Structure](docs/images/project-structure.jpg)
+
 ```mermaid
 flowchart LR
     Client["React UI / REST Client / Load Simulator"] --> Auth["AuthInterceptor (HMAC Token)"]
