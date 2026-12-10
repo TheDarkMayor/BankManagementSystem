@@ -577,3 +577,101 @@ tbody tr:hover {
   display: flex;
   gap: 8px;
 }
+
+/* Dashboard Charts & Graphs */
+.dashboard-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dashboard-stack > .card,
+.dashboard-stack > .kpi-grid {
+  margin-bottom: 0;
+}
+
+.donut-layout {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.donut-svg {
+  width: 140px;
+  height: 140px;
+  flex-shrink: 0;
+}
+
+.donut-center-val {
+  font-size: 17px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.donut-center-sub {
+  font-size: 11px;
+  fill: var(--muted);
+}
+
+.outcome-legend {
+  flex: 1;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.outcome-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.outcome-label-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.outcome-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.muted-small-left {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chart-axis-text {
+  font-size: 11px;
+  fill: var(--muted);
+}
+
+.chart-val-text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.trend-caption {
+  margin-top: 8px;
+  font-size: 12px;
+  min-height: 18px;
+}
