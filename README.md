@@ -94,6 +94,7 @@ flowchart LR
 
 ```mermaid
 erDiagram
+    direction LR
     CUSTOMER ||--o{ ACCOUNT : owns
     ACCOUNT ||--o{ BANK_TRANSACTION : "source / destination"
     BANK_TRANSACTION ||--o{ TRANSACTION_AUDIT : "logged in"

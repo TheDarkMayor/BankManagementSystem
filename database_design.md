@@ -121,6 +121,7 @@ Over 50,000 transactions, floating-point errors accumulate. You'd end up with ac
 
 ```mermaid
 erDiagram
+    direction LR
     CUSTOMER ||--o{ ACCOUNT : owns
     ACCOUNT ||--o{ BANK_TRANSACTION : "source_account_id"
     ACCOUNT ||--o{ BANK_TRANSACTION : "destination_account_id"
